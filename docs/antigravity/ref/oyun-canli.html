@@ -1,0 +1,146 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Parxi Faz 6 — Oyun ekranı referansı (canlı, sesli)</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#F0F2F5;font-family:Nunito,system-ui,sans-serif;display:flex;gap:24px;padding:24px;align-items:flex-start;flex-wrap:wrap}
+#phone{width:390px;height:844px;position:relative;overflow:hidden;background:#DFF3FF;color:#1F2A44;border-radius:28px;box-shadow:0 10px 40px rgba(0,0,0,.15)}
+.abs{position:absolute}
+.rider{position:absolute;width:12px;height:12px;border-radius:50%;border:1.5px solid #fff;box-sizing:border-box;display:flex;align-items:center;justify-content:center}
+.rider i{width:6px;height:6px;border-radius:50%;background:#FFD3B0}
+.person{position:absolute;display:flex;flex-direction:column;align-items:center}
+.person .h{border-radius:50%;background:#FFD3B0;position:relative;overflow:hidden;box-shadow:0 0 0 1.5px #5B3A1E}
+.person .h:before{content:"";position:absolute;left:0;right:0;top:0;height:42%;background:#5B3A1E}
+.person .b{margin-top:1px;border-radius:10px 10px 4px 4px;box-sizing:border-box;box-shadow:inset 0 -3px 0 rgba(0,0,0,.15)}
+@keyframes sway{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+@keyframes drift{from{transform:translateX(-160px)}to{transform:translateX(460px)}}
+.notes{max-width:520px;font-size:14px;line-height:1.55;color:#33405E}
+.notes h2{margin:0 0 8px}
+.notes code{background:#fff;padding:1px 5px;border-radius:5px}
+button{font-family:inherit}
+</style></head><body>
+<div id="phone">
+<div class="abs" style="left:0;right:0;top:300px;bottom:0;background:#BDEBC8"></div>
+<div class="abs" style="left:-6px;top:330px;width:26px;height:26px;border-radius:50%;background:#2FAE5E;border:2px solid #1E8A47;animation:sway 2.4s ease-in-out infinite;animation-delay:-0s;transform-origin:50% 100%"></div>
+<div class="abs" style="left:-8px;top:520px;width:26px;height:26px;border-radius:50%;background:#2FAE5E;border:2px solid #1E8A47;animation:sway 2.4s ease-in-out infinite;animation-delay:-0.7s;transform-origin:50% 100%"></div>
+<div class="abs" style="left:-4px;top:680px;width:26px;height:26px;border-radius:50%;background:#2FAE5E;border:2px solid #1E8A47;animation:sway 2.4s ease-in-out infinite;animation-delay:-0.3s;transform-origin:50% 100%"></div>
+<div class="abs" style="left:372px;top:360px;width:26px;height:26px;border-radius:50%;background:#2FAE5E;border:2px solid #1E8A47;animation:sway 2.4s ease-in-out infinite;animation-delay:-0.5s;transform-origin:50% 100%"></div>
+<div class="abs" style="left:374px;top:560px;width:26px;height:26px;border-radius:50%;background:#2FAE5E;border:2px solid #1E8A47;animation:sway 2.4s ease-in-out infinite;animation-delay:-0.2s;transform-origin:50% 100%"></div>
+<div class="abs" style="left:370px;top:720px;width:26px;height:26px;border-radius:50%;background:#2FAE5E;border:2px solid #1E8A47;animation:sway 2.4s ease-in-out infinite;animation-delay:-0.9s;transform-origin:50% 100%"></div>
+<div class="abs" style="top:22px;left:0;width:110px;height:34px;border-radius:30px;background:#fff;opacity:.8;animation:drift 28s linear infinite"></div>
+<div style="position:relative;display:flex;align-items:center;gap:8px;padding:12px 14px"><div style="background:#fff;border-radius:12px;padding:6px 10px;font-weight:900;font-size:14px;box-shadow:0 2px 0 rgba(31,42,68,.12)">‹ Geri</div><div style="flex:1;text-align:center;font-size:19px;font-weight:900">Seviye 34</div><button id="snd" style="border:0;background:#fff;color:#1F2A44;border-radius:12px;padding:6px 10px;font-weight:900;font-size:13px;box-shadow:0 2px 0 rgba(31,42,68,.12);cursor:pointer">Sesi aç</button></div>
+<div class="abs" style="left:12px;right:12px;top:64px;height:236px;background:#fff;border-radius:24px;box-shadow:0 5px 0 rgba(31,42,68,.08)"></div>
+<div class="abs" style="left:12px;right:12px;top:64px;height:74px;background:#FFF2CC;border-radius:24px 24px 0 0"></div>
+<div class="abs" style="left:22px;top:78px;width:24px;height:46px"><div style="width:22px;height:22px;border-radius:6px;background:#2F6BFF;color:#fff;font-weight:900;font-size:13px;text-align:center;line-height:22px">P</div><div style="width:3px;height:22px;background:#8592AD;margin-left:10px"></div></div>
+<div class="abs" style="left:24px;top:152px;width:60px;height:134px;border:2.5px dashed #B9C7DB;border-radius:14px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;color:#C9D4E5;font-weight:900;font-size:26px">P</div>
+<div class="abs" style="left:92px;top:152px;width:60px;height:134px;border:2.5px dashed #B9C7DB;border-radius:14px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;color:#C9D4E5;font-weight:900;font-size:26px">P</div>
+<div class="abs" style="left:160px;top:152px;width:60px;height:134px;border:2.5px dashed #B9C7DB;border-radius:14px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;color:#C9D4E5;font-weight:900;font-size:26px">P</div>
+<div class="abs" style="left:228px;top:152px;width:60px;height:134px;border:2.5px dashed #B9C7DB;border-radius:14px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;color:#C9D4E5;font-weight:900;font-size:26px">P</div>
+<div class="abs" style="left:296px;top:152px;width:60px;height:134px;border:2.5px dashed #B9C7DB;border-radius:14px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;color:#C9D4E5;font-weight:900;font-size:26px">P</div>
+<img src="../../../assets/vehicles/car-klasik-3.png" alt="" style="position:absolute;left:-4px;top:185px;width:116px;height:58px;transform:rotate(90deg);filter:drop-shadow(0 4px 0 rgba(31,42,68,.18))">
+<div class="rider" style="left:39px;top:196px;background:#22B35A"><i></i></div><div class="rider" style="left:55px;top:196px;background:#22B35A"><i></i></div>
+<div class="abs" style="left:38px;top:268px;background:#22B35A;color:#fff;border-radius:8px;padding:0 6px;font-size:11px;font-weight:900">2/4</div>
+<img src="../../../assets/vehicles/bus-klasik-5.png" alt="" style="position:absolute;left:56px;top:199px;width:132px;height:44px;transform:rotate(90deg);filter:drop-shadow(0 4px 0 rgba(31,42,68,.18))">
+<div class="rider" style="left:114px;top:176px;background:#2F6BFF"><i></i></div><div class="rider" style="left:129px;top:176px;background:#2F6BFF"><i></i></div><div class="rider" style="left:114px;top:192px;background:#2F6BFF"><i></i></div>
+<div class="abs" style="left:106px;top:268px;background:#2F6BFF;color:#fff;border-radius:8px;padding:0 6px;font-size:11px;font-weight:900">3/6</div>
+<div class="abs" style="left:12px;right:12px;top:316px;height:446px;background:#CBD5E1;border-radius:22px;border:3px solid #fff;box-sizing:border-box"></div>
+<div class="abs" style="left:20px;width:344px;top:323px;height:2px;background:rgba(255,255,255,.55)"></div>
+<div class="abs" style="left:20px;width:344px;top:366px;height:2px;background:rgba(255,255,255,.55)"></div>
+<div class="abs" style="left:20px;width:344px;top:409px;height:2px;background:rgba(255,255,255,.55)"></div>
+<div class="abs" style="left:20px;width:344px;top:452px;height:2px;background:rgba(255,255,255,.55)"></div>
+<div class="abs" style="left:20px;width:344px;top:495px;height:2px;background:rgba(255,255,255,.55)"></div>
+<div class="abs" style="left:20px;width:344px;top:538px;height:2px;background:rgba(255,255,255,.55)"></div>
+<div class="abs" style="left:20px;width:344px;top:581px;height:2px;background:rgba(255,255,255,.55)"></div>
+<div class="abs" style="left:20px;width:344px;top:624px;height:2px;background:rgba(255,255,255,.55)"></div>
+<div class="abs" style="left:20px;width:344px;top:667px;height:2px;background:rgba(255,255,255,.55)"></div>
+<div class="abs" style="left:20px;width:344px;top:710px;height:2px;background:rgba(255,255,255,.55)"></div>
+<div class="abs" style="left:20px;width:344px;top:753px;height:2px;background:rgba(255,255,255,.55)"></div>
+<div class="abs" style="left:212px;top:324px;width:2px;height:430px;background-image:linear-gradient(#FFD23F 50%,transparent 50%);background-size:2px 16px"></div>
+<img src="../../../assets/vehicles/bus-klasik-5.png" alt="" style="position:absolute;left:20px;top:324px;width:129px;height:43px;transform:none;filter:drop-shadow(0 3px 0 rgba(31,42,68,.16))">
+<img src="../../../assets/vehicles/car-klasik-4.png" alt="" style="position:absolute;left:128px;top:346px;width:86px;height:43px;transform:rotate(90deg);filter:drop-shadow(0 3px 0 rgba(31,42,68,.16))">
+<img src="../../../assets/vehicles/car-klasik-0.png" alt="" style="position:absolute;left:20px;top:367px;width:86px;height:43px;transform:none;filter:drop-shadow(0 3px 0 rgba(31,42,68,.16))">
+<img src="../../../assets/vehicles/car-klasik-2.png" alt="" style="position:absolute;left:84px;top:388px;width:86px;height:43px;transform:rotate(90deg);filter:drop-shadow(0 3px 0 rgba(31,42,68,.16))">
+<img src="../../../assets/vehicles/car-klasik-3.png" alt="" style="position:absolute;left:20px;top:410px;width:86px;height:43px;transform:none;filter:drop-shadow(0 3px 0 rgba(31,42,68,.16))">
+<img src="../../../assets/vehicles/truck-klasik-6.png" alt="" style="position:absolute;left:20px;top:453px;width:172px;height:43px;transform:none;filter:drop-shadow(0 3px 0 rgba(31,42,68,.16))">
+<img src="../../../assets/vehicles/car-klasik-5.png" alt="" style="position:absolute;left:20px;top:496px;width:86px;height:43px;transform:none;filter:drop-shadow(0 3px 0 rgba(31,42,68,.16))">
+<img src="../../../assets/vehicles/car-klasik-6.png" alt="" style="position:absolute;left:106px;top:496px;width:86px;height:43px;transform:none;filter:drop-shadow(0 3px 0 rgba(31,42,68,.16))">
+<img src="../../../assets/vehicles/car-klasik-1.png" alt="" style="position:absolute;left:-2px;top:560px;width:86px;height:43px;transform:rotate(90deg);filter:drop-shadow(0 3px 0 rgba(31,42,68,.16))">
+<img src="../../../assets/vehicles/bus-klasik-3.png" alt="" style="position:absolute;left:63px;top:539px;width:129px;height:43px;transform:none;filter:drop-shadow(0 3px 0 rgba(31,42,68,.16))">
+<img src="../../../assets/vehicles/car-klasik-7.png" alt="" style="position:absolute;left:106px;top:582px;width:86px;height:43px;transform:none;filter:drop-shadow(0 3px 0 rgba(31,42,68,.16))">
+<img src="../../../assets/vehicles/car-klasik-2.png" alt="" style="position:absolute;left:20px;top:625px;width:86px;height:43px;transform:none;filter:drop-shadow(0 3px 0 rgba(31,42,68,.16))">
+<img src="../../../assets/vehicles/car-klasik-0.png" alt="" style="position:absolute;left:128px;top:646px;width:86px;height:43px;transform:rotate(90deg);filter:drop-shadow(0 3px 0 rgba(31,42,68,.16))">
+<img src="../../../assets/vehicles/car-klasik-4.png" alt="" style="position:absolute;left:63px;top:668px;width:86px;height:43px;transform:none;filter:drop-shadow(0 3px 0 rgba(31,42,68,.16))">
+<img src="../../../assets/vehicles/bus-klasik-2.png" alt="" style="position:absolute;left:20px;top:711px;width:129px;height:43px;transform:none;filter:drop-shadow(0 3px 0 rgba(31,42,68,.16))">
+<img src="../../../assets/vehicles/car-klasik-6.png" alt="" style="position:absolute;left:235px;top:324px;width:86px;height:43px;transform:none;filter:drop-shadow(0 3px 0 rgba(31,42,68,.16))">
+<img src="../../../assets/vehicles/car-klasik-3.png" alt="" style="position:absolute;left:300px;top:346px;width:86px;height:43px;transform:rotate(90deg);filter:drop-shadow(0 3px 0 rgba(31,42,68,.16))">
+<img src="../../../assets/vehicles/car-klasik-1.png" alt="" style="position:absolute;left:235px;top:367px;width:86px;height:43px;transform:none;filter:drop-shadow(0 3px 0 rgba(31,42,68,.16))">
+<img src="../../../assets/vehicles/bus-klasik-5.png" alt="" style="position:absolute;left:235px;top:410px;width:129px;height:43px;transform:none;filter:drop-shadow(0 3px 0 rgba(31,42,68,.16))">
+<img src="../../../assets/vehicles/car-klasik-7.png" alt="" style="position:absolute;left:214px;top:474px;width:86px;height:43px;transform:rotate(90deg);filter:drop-shadow(0 3px 0 rgba(31,42,68,.16))">
+<img src="../../../assets/vehicles/car-klasik-4.png" alt="" style="position:absolute;left:278px;top:453px;width:86px;height:43px;transform:none;filter:drop-shadow(0 3px 0 rgba(31,42,68,.16))">
+<img src="../../../assets/vehicles/car-klasik-2.png" alt="" style="position:absolute;left:278px;top:496px;width:86px;height:43px;transform:none;filter:drop-shadow(0 3px 0 rgba(31,42,68,.16))">
+<img src="../../../assets/vehicles/car-klasik-3.png" alt="" style="position:absolute;left:278px;top:539px;width:86px;height:43px;transform:none;filter:drop-shadow(0 3px 0 rgba(31,42,68,.16))">
+<img src="../../../assets/vehicles/car-klasik-0.png" alt="" style="position:absolute;left:214px;top:560px;width:86px;height:43px;transform:rotate(90deg);filter:drop-shadow(0 3px 0 rgba(31,42,68,.16))">
+<img src="../../../assets/vehicles/car-klasik-5.png" alt="" style="position:absolute;left:278px;top:582px;width:86px;height:43px;transform:none;filter:drop-shadow(0 3px 0 rgba(31,42,68,.16))">
+<img src="../../../assets/vehicles/bus-klasik-3.png" alt="" style="position:absolute;left:235px;top:625px;width:129px;height:43px;transform:none;filter:drop-shadow(0 3px 0 rgba(31,42,68,.16))">
+<img src="../../../assets/vehicles/car-klasik-6.png" alt="" style="position:absolute;left:300px;top:690px;width:86px;height:43px;transform:rotate(90deg);filter:drop-shadow(0 3px 0 rgba(31,42,68,.16))">
+<img src="../../../assets/vehicles/car-klasik-1.png" alt="" style="position:absolute;left:235px;top:668px;width:86px;height:43px;transform:none;filter:drop-shadow(0 3px 0 rgba(31,42,68,.16))">
+<img src="../../../assets/vehicles/car-klasik-2.png" alt="" style="position:absolute;left:235px;top:711px;width:86px;height:43px;transform:none;filter:drop-shadow(0 3px 0 rgba(31,42,68,.16))">
+<div class="abs" id="left" style="left:0;right:0;top:302px;text-align:center;font-size:12px;font-weight:800;color:#33405E">130 yolcu</div>
+<div id="fx"></div>
+<img id="car" src="../../../assets/vehicles/car-klasik-7.png" alt="" style="position:absolute;width:86px;height:43px">
+<div class="abs" style="left:12px;right:12px;bottom:12px;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px">
+<div style="background:#fff;border-radius:14px;padding:5px 0;text-align:center;box-shadow:0 3px 0 rgba(31,42,68,.1)"><div style="font-size:17px;font-weight:900;color:#2F6BFF;line-height:20px">↶</div><div style="font-size:11px;font-weight:800">Geri al</div></div>
+<div style="background:#fff;border-radius:14px;padding:5px 0;text-align:center;box-shadow:0 3px 0 rgba(31,42,68,.1)"><div style="font-size:17px;font-weight:900;color:#2F6BFF;line-height:20px">?</div><div style="font-size:11px;font-weight:800">İpucu</div></div>
+<div style="background:#fff;border-radius:14px;padding:5px 0;text-align:center;box-shadow:0 3px 0 rgba(31,42,68,.1)"><div style="font-size:17px;font-weight:900;color:#2F6BFF;line-height:20px">⤒</div><div style="font-size:11px;font-weight:800">Vinç</div></div>
+<div style="background:#fff;border-radius:14px;padding:5px 0;text-align:center;box-shadow:0 3px 0 rgba(31,42,68,.1)"><div style="font-size:17px;font-weight:900;color:#2F6BFF;line-height:20px">+</div><div style="font-size:11px;font-weight:800">+1 Yer</div></div>
+<div style="background:#fff;border-radius:14px;padding:5px 0;text-align:center;box-shadow:0 3px 0 rgba(31,42,68,.1)"><div style="font-size:17px;font-weight:900;color:#2F6BFF;line-height:20px">↻</div><div style="font-size:11px;font-weight:800">Baştan</div></div>
+</div></div>
+<div class="notes"><h2>Oyun ekranı referansı (Faz 6, Aşama B)</h2>
+<p>Bu sayfa onaylanan tasarımın çalışan referansıdır. 6,8 saniyelik bir döngü: dokunma → sürüş → yerleşme → 4 biniş → "Doldu!" → ayrılış → kombo. Zamanlar ve hareket eğrileri aşağıdaki koddaki <code>render(t)</code> içinde; uygulamada aynı zamanlamalar kullanılır. "Sesi aç" düğmesi olay seslerini WebAudio ile çalar (uygulamada aynı tınılar <code>scripts/make_sounds.py</code> ile .wav olarak üretilir).</p>
+<p>Görseller depodaki gerçek araç çizimleridir (<code>assets/vehicles</code>); sayfayı depo içinden açın.</p></div>
+<script>
+const C=['#E8453C','#FF8A1F','#FFC21A','#22B35A','#1FB8D6','#2F6BFF','#8B3BE0','#FF4FA3'];
+const fx=document.getElementById('fx'),car=document.getElementById('car'),leftEl=document.getElementById('left'),btn=document.getElementById('snd');
+let sound=false,ac=null,last=0;const t0=performance.now();
+btn.onclick=()=>{sound=!sound;if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)()}ac.resume();btn.textContent=sound?'Ses açık':'Sesi aç';btn.style.background=sound?'#8B3BE0':'#fff';btn.style.color=sound?'#fff':'#1F2A44'};
+function tone(f,d,type,g,f2){const o=ac.createOscillator(),v=ac.createGain(),s=ac.currentTime;o.type=type||'sine';o.frequency.setValueAtTime(f,s);if(f2)o.frequency.exponentialRampToValueAtTime(f2,s+d);v.gain.setValueAtTime(1e-4,s);v.gain.exponentialRampToValueAtTime(g||.2,s+.01);v.gain.exponentialRampToValueAtTime(1e-4,s+d);o.connect(v).connect(ac.destination);o.start(s);o.stop(s+d+.02)}
+// Ses olayları (ms): dokun 20, sürüş 320, yerleşme 1520, binişler 2250/2700/3150/3600, doldu 3650, kombo 4700
+function sfx(a,b){const hit=x=>a<=b?a<x&&x<=b:x>a||x<=b;
+ if(hit(20))tone(1100,.05,'sine',.2);
+ if(hit(320))tone(110,.9,'triangle',.16,260);
+ if(hit(1520))tone(420,.12,'sine',.15,300);
+ [523,587,659,784].forEach((f,i)=>{if(hit(2250+i*450)){tone(f,.25,'sine',.22);tone(f*2,.12,'sine',.05)}});
+ if(hit(3650)){tone(1319,.3,'sine',.2);setTimeout(()=>tone(1760,.4,'sine',.18),90)}
+ if(hit(4700))[523,659,784,1047].forEach((f,i)=>setTimeout(()=>tone(f,.25,'triangle',.14),i*70));}
+const cl=x=>Math.max(0,Math.min(1,x)),ease=x=>x*x*(3-2*x),lerp=(a,b,k)=>a+(b-a)*k;
+function person(x,y,sc,color,front){const bw=22*sc,hw=14*sc,bh=17*sc;return `<div class="person" style="left:${x}px;top:${y}px;width:${bw}px"><div class="h" style="width:${hw}px;height:${hw}px"></div><div class="b" style="width:${bw}px;height:${bh}px;background:${color};border:${front?'2px solid #fff':'0'}"></div></div>`}
+function render(t){
+ // 1) Araç yolu: şeritten yukarı (300–1100 ms), sonra 4. durak yerine (1100–1500 ms), yaylanma (1500–1700), bekleme, ayrılış (4300–5200)
+ let cx=213.5,cy=711,s=1,o=1,sh=3;
+ if(t>=300&&t<1100){const k=ease(cl((t-300)/800));cy=lerp(711,330,k);sh=8}
+ else if(t>=1100&&t<1500){const k=ease(cl((t-1100)/400));cx=lerp(213.5,258,k);cy=lerp(330,219,k);s=lerp(1,1.35,k);sh=8}
+ else if(t>=1500&&t<4300){cx=258;cy=219;s=1.35+(t<1700?Math.sin((t-1500)/200*Math.PI)*.08:0)}
+ else if(t>=4300){const k=ease(cl((t-4300)/900));cx=258;cy=lerp(219,-90,k);s=1.35;o=1-cl((t-4900)/300)}
+ car.style.left=(cx-43)+'px';car.style.top=(cy-21.5)+'px';car.style.transform=`rotate(-90deg) scale(${s})`;car.style.opacity=o;car.style.filter=`drop-shadow(0 ${sh}px 0 rgba(31,42,68,.22))`;
+ let h='';
+ // 2) Dokunma halkası (0–420 ms)
+ if(t<420){const k=t/420;h+=`<div class="abs" style="left:${213.5-20-k*30}px;top:${711-20-k*30}px;width:${40+k*60}px;height:${40+k*60}px;border-radius:50%;border:3px solid #FF4FA3;opacity:${1-k};box-sizing:border-box"></div>`;h+=`<div class="abs" style="left:236px;top:700px;background:#1F2A44;color:#fff;border-radius:10px;padding:2px 8px;font-size:11px;font-weight:900">dokun</div>`}
+ // 3) Toz bulutları (sürüş boyunca, 4 tane, 140 ms arayla, her biri 600 ms)
+ if(t>=300&&t<1600)for(let i=0;i<4;i++){const tt=t-300-i*140;if(tt<0||tt>600)continue;const k=tt/600,py=lerp(711,330,ease(cl((t-300-i*140)/800)));h+=`<div class="abs" style="left:${213.5-10+(i%2?12:-12)-k*6}px;top:${Math.min(711,py+46)+k*10}px;width:${14+k*18}px;height:${14+k*18}px;border-radius:50%;background:#fff;opacity:${.8*(1-k)}"></div>`}
+ // 4) Sıra ve binişler: 1800/2250/2700/3150 ms başlar, her biri 450 ms (kavisli zıplama)
+ const starts=[1800,2250,2700,3150],started=starts.filter(x=>t>=x).length,boarded=starts.filter(x=>t>=x+450).length;
+ const base=[7,7,7,7,3,5,5,2,6,1,3,0],qs=t>=5600?base:base.slice(started);
+ qs.slice(0,9).forEach((c,i)=>{const f=i===0;h+=person(f?56:56+12+i*31,f?78:88,f?1.3:1,C[c],f)});
+ starts.forEach(st=>{if(t>=st&&t<st+450){const k=(t-st)/450;h+=`<div class="abs" style="left:${lerp(58,248,k)}px;top:${lerp(80,205,k)-Math.sin(k*Math.PI)*70}px;transform:scale(${lerp(1.25,.55,k)}) rotate(${k*30}deg)">${person(0,0,1,C[7],false)}</div>`}});
+ const seatPos=[[-14,-16],[2,-16],[-14,2],[2,2]];
+ if(t>=1500)for(let i=0;i<boarded;i++){const pop=cl((t-(starts[i]+450))/150);h+=`<div class="rider" style="left:${cx+seatPos[i][0]}px;top:${cy+seatPos[i][1]}px;background:#FF4FA3;transform:scale(${pop<1?1.6-.6*pop:1})"><i></i></div>`}
+ ['Do','Re','Mi','Sol'].forEach((n,i)=>{const tt=t-(starts[i]+450);if(tt>=0&&tt<700)h+=`<div class="abs" style="left:290px;top:${190-tt*.06}px;opacity:${1-tt/700};background:#fff;border:2px solid #FF4FA3;color:#D6337F;border-radius:10px;padding:0 7px;font-size:12px;font-weight:900">${n} ♪</div>`});
+ if(t>=1500&&t<4300){const pulse=boarded&&t-(starts[boarded-1]+450)<150;h+=`<div class="abs" style="left:242px;top:268px;background:#FF4FA3;color:#fff;border-radius:8px;padding:0 6px;font-size:11px;font-weight:900;transform:scale(${pulse?1.3:1})">${boarded}/4</div>`}
+ // 5) Doldu: konfeti 3600–4700 ms (18 parça, ışınsal + yerçekimi), rozet 3600–4900
+ if(t>=3600&&t<4700){const tt=t-3600;for(let i=0;i<18;i++){const a=i/18*Math.PI*2,v=.12+(i%3)*.04;h+=`<div class="abs" style="left:${258+Math.cos(a)*v*tt}px;top:${219+Math.sin(a)*v*tt+.00025*tt*tt}px;width:7px;height:11px;border-radius:2px;background:${C[i%8]};transform:rotate(${tt/3+i*40}deg);opacity:${1-tt/1100}"></div>`}}
+ if(t>=3600&&t<4900){const sc=t<3750?.6+(t-3600)/150*.5:1+Math.sin(t/90)*.04;h+=`<div class="abs" style="left:196px;top:128px;transform:scale(${sc});background:#FFC21A;color:#1F2A44;border-radius:12px;padding:3px 10px;font-weight:900;font-size:14px;box-shadow:0 3px 0 #D9A000">Doldu! ding</div>`}
+ // 6) Kombo 4700–6600 ms
+ if(t>=4700&&t<6600){const sc=t<4850?.5+(t-4700)/150*.6:1+Math.sin(t/110)*.05;h+=`<div class="abs" style="right:14px;top:96px;transform:rotate(8deg) scale(${sc})"><div style="background:#8B3BE0;color:#fff;border-radius:14px;padding:3px 11px;font-weight:900;font-size:17px;box-shadow:0 4px 0 #6A27B3">Süper! x3</div></div>`}
+ fx.innerHTML=h;leftEl.textContent=(130-boarded)+' yolcu';
+}
+function loop(now){const t=(now-t0)%6800;if(sound&&ac)sfx(last,t);last=t;render(t);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script></body></html>

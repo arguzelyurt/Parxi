@@ -1,0 +1,32 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Parxi Faz 6 — Ses referansı</title>
+<style>body{font-family:Nunito,system-ui,sans-serif;background:#F4F7FB;color:#1F2A44;padding:24px;max-width:900px}table{border-collapse:collapse;width:100%;background:#fff;border-radius:14px;overflow:hidden}td,th{padding:9px 12px;border-top:1px solid #EEF1F6;text-align:left;font-size:14px}button{font:inherit;font-weight:900;border:0;border-radius:10px;padding:7px 12px;color:#fff;background:#8B5CF6;cursor:pointer}</style></head><body>
+<h2>Ses ve his referansı (Aşama B)</h2>
+<p>Her "Dinle" düğmesi, <code>scripts/make_sounds.py</code> ile .wav olarak üretilecek sesin tınısını WebAudio ile çalar. Parametreler kodda; .wav üretirken aynı frekans, süre, dalga tipi ve zarf kullanılır.</p>
+<p><button id="all">▶ Bir seviyeyi dinle</button></p>
+<table id="t"><tr><th>An</th><th>Ses</th><th>Titreşim</th><th>Görsel</th><th></th></tr></table>
+<script>
+let c;const ctx=()=>{if(!c)c=new (window.AudioContext||window.webkitAudioContext)();c.resume();return c};
+function tone(f,t,d,type,g,f2){const a=ctx(),o=a.createOscillator(),v=a.createGain(),s=a.currentTime+t;o.type=type||'sine';o.frequency.setValueAtTime(f,s);if(f2)o.frequency.exponentialRampToValueAtTime(f2,s+d);v.gain.setValueAtTime(1e-4,s);v.gain.exponentialRampToValueAtTime(g||.25,s+.01);v.gain.exponentialRampToValueAtTime(1e-4,s+d);o.connect(v).connect(a.destination);o.start(s);o.stop(s+d+.02)}
+function noise(t,d,g,bp){const a=ctx(),n=a.sampleRate*d,b=a.createBuffer(1,n,a.sampleRate),x=b.getChannelData(0);for(let i=0;i<n;i++)x[i]=(Math.random()*2-1)*(1-i/n);const s=a.createBufferSource(),fl=a.createBiquadFilter(),v=a.createGain();s.buffer=b;fl.type='bandpass';fl.frequency.value=bp||1200;v.gain.value=g||.2;s.connect(fl).connect(v).connect(a.destination);s.start(a.currentTime+t)}
+// tone(frekans Hz, başlangıç s, süre s, dalga, kazanç, bitiş frekansı) · noise(başlangıç s, süre s, kazanç, bandpass Hz)
+const S={
+ tap:(t=0)=>{tone(1100,t,.05,'sine',.2);noise(t,.03,.08,3000)},
+ slide:(t=0)=>{tone(110,t,.38,'triangle',.18,240);noise(t,.35,.05,600)},
+ board:(t=0,k=0)=>{const sc=[523,587,659,784,880,1047];tone(sc[k%6],t,.22,'sine',.22);tone(sc[k%6]*2,t,.12,'sine',.05)},
+ full:(t=0)=>{tone(1319,t,.3,'sine',.2);tone(1760,t+.09,.4,'sine',.18);noise(t+.02,.08,.12,500)},
+ combo:(t=0)=>[523,659,784,1047].forEach((f,i)=>tone(f,t+i*.07,.25,'triangle',.16)),
+ stuck:(t=0)=>tone(180,t,.35,'sine',.25,120),
+ win:(t=0)=>{[784,988,1175,1568].forEach((f,i)=>tone(f,t+i*.12,.45,'triangle',.16));noise(t+.5,.9,.09,2500)},
+ coin:(t=0)=>{for(let i=0;i<5;i++)tone(2000+i*180,t+i*.06,.08,'square',.04)}};
+const rows=[
+['Araca dokun · tap','yumuşak "tık"','hafif (Light)','araç 1,1x, halka',()=>S.tap()],
+['Durağa kayma · slide','"vınn" motor + sürtünme','–','iz ve toz bulutu',()=>S.slide()],
+['Yolcu biner · board_0..5','ksilofon, yükselen gam','selection','kavisli zıplama, +1',()=>[0,1,2,3].forEach(k=>S.board(k*.16,k))],
+['Araç doldu · full','iki notalı "ding" + "pof"','orta (Medium)','"Doldu!" + konfeti',()=>S.full()],
+['Kombo · combo','yükselen arpej','çift hafif','"Süper! x3"',()=>S.combo()],
+['Durak doluyor · stuck','alçak "bum"','Warning','boş yer sarı yanıp söner',()=>S.stuck()],
+['Seviye bitti · win','melodi + alkış','Success','konfeti, yıldızlar',()=>S.win()],
+['Coin · coin','ince tıngırtı','tık tık','coinler sayaca uçar',()=>S.coin()]];
+const T=document.getElementById('t');rows.forEach(r=>{const tr=T.insertRow();r.slice(0,4).forEach(x=>tr.insertCell().textContent=x);const b=document.createElement('button');b.textContent='▶ Dinle';b.onclick=r[4];tr.insertCell().appendChild(b)});
+document.getElementById('all').onclick=()=>{S.tap(0);S.slide(.1);[0,1,2,3].forEach(k=>S.board(.6+k*.16,k));S.full(1.3);S.tap(1.9);S.slide(2);[0,1,2,3].forEach(k=>S.board(2.5+k*.14,k+2));S.full(3.1);S.combo(3.5);S.win(4.3);S.coin(5.6)};
+</script></body></html>

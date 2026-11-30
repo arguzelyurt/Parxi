@@ -1,0 +1,49 @@
+<!doctype html><html lang="tr"><head><meta charset="utf-8"><title>Renk ve boyut sistemi</title><meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&amp;display=swap" rel="stylesheet">
+<style>body{margin:0}a{color:#3A86FF}
+@keyframes bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@keyframes pop{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+@keyframes drift{from{transform:translateX(-160px)}to{transform:translateX(460px)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes rise{0%{transform:translateY(0);opacity:0}15%{opacity:1}100%{transform:translateY(-60px);opacity:0}}
+@keyframes ring{0%{transform:scale(.6);opacity:.8}100%{transform:scale(2.2);opacity:0}}
+@keyframes wiggle{0%,84%,100%{transform:rotate(0)}88%{transform:rotate(-12deg)}92%{transform:rotate(12deg)}96%{transform:rotate(-6deg)}}
+@keyframes fall{0%{transform:translateY(-40px) rotate(0)}100%{transform:translateY(900px) rotate(540deg)}}
+@keyframes sway{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+@keyframes blink{0%,49%{opacity:1}50%,100%{opacity:.25}}
+@keyframes shine{0%{transform:translateX(-120%) skewX(-20deg)}60%,100%{transform:translateX(260%) skewX(-20deg)}}
+
+</style>
+<style>body{background:#F0F2F5;padding:24px}</style></head><body>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#FFFFFF;font-family:Nunito,system-ui,sans-serif;color:#1F2A44;padding:18px 16px;display:flex;flex-direction:column;gap:14px">
+<div style="font-size:22px;font-weight:900">Renk ve boyut sistemi</div>
+<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px">
+<div style="border-radius:14px;overflow:hidden;border:1px solid #E2E8F2"><div style="height:44px;background:#DFF3FF;display:flex;align-items:flex-end;padding:4px 6px;box-sizing:border-box;color:#1F2A44;font-size:10px;font-weight:900">#DFF3FF</div><div style="padding:4px 6px;font-size:11px;font-weight:800">Gökyüzü</div></div>
+<div style="border-radius:14px;overflow:hidden;border:1px solid #E2E8F2"><div style="height:44px;background:#F4F7FB;display:flex;align-items:flex-end;padding:4px 6px;box-sizing:border-box;color:#1F2A44;font-size:10px;font-weight:900">#F4F7FB</div><div style="padding:4px 6px;font-size:11px;font-weight:800">Zemin</div></div>
+<div style="border-radius:14px;overflow:hidden;border:1px solid #E2E8F2"><div style="height:44px;background:#FFB020;display:flex;align-items:flex-end;padding:4px 6px;box-sizing:border-box;color:#1F2A44;font-size:10px;font-weight:900">#FFB020</div><div style="padding:4px 6px;font-size:11px;font-weight:800">Güneş</div></div>
+<div style="border-radius:14px;overflow:hidden;border:1px solid #E2E8F2"><div style="height:44px;background:#FF5A5F;display:flex;align-items:flex-end;padding:4px 6px;box-sizing:border-box;color:#FFFFFF;font-size:10px;font-weight:900">#FF5A5F</div><div style="padding:4px 6px;font-size:11px;font-weight:800">Mercan</div></div>
+<div style="border-radius:14px;overflow:hidden;border:1px solid #E2E8F2"><div style="height:44px;background:#22C27A;display:flex;align-items:flex-end;padding:4px 6px;box-sizing:border-box;color:#1F2A44;font-size:10px;font-weight:900">#22C27A</div><div style="padding:4px 6px;font-size:11px;font-weight:800">Nane</div></div>
+<div style="border-radius:14px;overflow:hidden;border:1px solid #E2E8F2"><div style="height:44px;background:#3A86FF;display:flex;align-items:flex-end;padding:4px 6px;box-sizing:border-box;color:#FFFFFF;font-size:10px;font-weight:900">#3A86FF</div><div style="padding:4px 6px;font-size:11px;font-weight:800">Okyanus</div></div>
+<div style="border-radius:14px;overflow:hidden;border:1px solid #E2E8F2"><div style="height:44px;background:#8B5CF6;display:flex;align-items:flex-end;padding:4px 6px;box-sizing:border-box;color:#FFFFFF;font-size:10px;font-weight:900">#8B5CF6</div><div style="padding:4px 6px;font-size:11px;font-weight:800">Üzüm</div></div>
+<div style="border-radius:14px;overflow:hidden;border:1px solid #E2E8F2"><div style="height:44px;background:#1F2A44;display:flex;align-items:flex-end;padding:4px 6px;box-sizing:border-box;color:#FFFFFF;font-size:10px;font-weight:900">#1F2A44</div><div style="padding:4px 6px;font-size:11px;font-weight:800">Mürekkep</div></div>
+</div>
+<div style="font-size:12px;font-weight:700;color:#4A5876;line-height:1.45">Zemin hep açık (gökyüzü, krem, nane yeşili). Koyu renk yalnız yazıda ve araç çizgilerinde. Kartlar beyaz, altlarında yumuşak "basılabilir" gölge.</div>
+<div style="background:#F4F7FB;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:6px">
+<div style="font-size:11px;font-weight:900;color:#6B7A99;letter-spacing:1px">BOYUTLAR: ŞİMDİ → YENİ</div>
+<div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800"><div style="flex:1">Ekran başlığı</div><div style="color:#8592AD;text-decoration:line-through">30</div><div style="color:#1F9D5A;font-weight:900;min-width:52px;text-align:right">22</div></div>
+<div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800"><div style="flex:1">Oyna düğmesi yazısı</div><div style="color:#8592AD;text-decoration:line-through">28</div><div style="color:#1F9D5A;font-weight:900;min-width:52px;text-align:right">22</div></div>
+<div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800"><div style="flex:1">Kart başlığı</div><div style="color:#8592AD;text-decoration:line-through">20</div><div style="color:#1F9D5A;font-weight:900;min-width:52px;text-align:right">16–17</div></div>
+<div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800"><div style="flex:1">Kısayol kartı</div><div style="color:#8592AD;text-decoration:line-through">88 pt</div><div style="color:#1F9D5A;font-weight:900;min-width:52px;text-align:right">64 pt</div></div>
+<div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800"><div style="flex:1">Sekme çubuğu</div><div style="color:#8592AD;text-decoration:line-through">78 pt</div><div style="color:#1F9D5A;font-weight:900;min-width:52px;text-align:right">70 pt</div></div>
+<div style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:800"><div style="flex:1">Metin / etiket</div><div style="color:#8592AD;text-decoration:line-through">15 / 13</div><div style="color:#1F9D5A;font-weight:900;min-width:52px;text-align:right">13 / 11</div></div>
+<div style="font-size:11px;font-weight:700;color:#6B7A99">Dokunma alanları en az 44 pt kalır.</div></div>
+<div style="background:#F4F7FB;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px">
+<div style="font-size:11px;font-weight:900;color:#6B7A99;letter-spacing:1px">HAREKET KURALLARI</div>
+<div style="display:flex;align-items:center;gap:10px"><div style="width:34px;height:34px;border-radius:10px;background:#FFB020;animation:bob 1.2s ease-in-out infinite"></div><div><div style="font-size:13px;font-weight:900">Süzülme / zıplama</div><div style="font-size:12px;font-weight:700;color:#4A5876">1–1,6 sn döngü, 4–6 px</div></div></div>
+<div style="display:flex;align-items:center;gap:10px"><div style="width:34px;height:34px;border-radius:10px;background:#FFB020;animation:pop .8s ease-in-out infinite"></div><div><div style="font-size:13px;font-weight:900">Basınca</div><div style="font-size:12px;font-weight:700;color:#4A5876">0,12 sn küçülüp yaylanır</div></div></div>
+<div style="display:flex;align-items:center;gap:10px"><div style="width:34px;height:34px;border-radius:10px;background:#FFB020;animation:wiggle 2.6s ease-in-out infinite"></div><div><div style="font-size:13px;font-weight:900">Ödül</div><div style="font-size:12px;font-weight:700;color:#4A5876">sandık sallanır, ışık geçer</div></div></div>
+<div style="font-size:11px;font-weight:700;color:#6B7A99">Telefonda "hareketi azalt" açıksa döngüler durur.</div></div>
+<div style="display:flex;gap:8px"><div style="flex:1;background:#FFB020;color:#fff;border-radius:14px;padding:10px;text-align:center;font-weight:900;font-size:15px;box-shadow:0 4px 0 #D98E00">Ana düğme</div><div style="flex:1;background:#FFFFFF;border:2px solid #E2E8F2;border-radius:14px;padding:8px;text-align:center;font-weight:900;font-size:15px;box-shadow:0 4px 0 #E2E8F2">İkincil</div></div>
+</div>
+</x-dc>
+</body></html>
