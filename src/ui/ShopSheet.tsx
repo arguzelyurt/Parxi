@@ -127,7 +127,7 @@ const styles = StyleSheet.create({
   title: { color: UI.text, fontSize: 22, fontWeight: '800' },
   coins: { color: UI.gold, fontSize: 16, fontWeight: '700', marginBottom: 8 },
   warn: { color: UI.dim, fontSize: 12, textAlign: 'center', marginBottom: 8 },
-  row: { flexDirection: 'row', alignItems: 'center', backgroundColor: UI.bg, borderRadius: 14, padding: 14 },
+  row: { flexDirection: 'row', alignItems: 'center', backgroundColor: UI.panelHi, borderRadius: 14, padding: 14 },
   rowHi: { borderWidth: 2, borderColor: UI.gold },
   rowLabel: { color: UI.text, fontSize: 16, fontWeight: '700' },
   rowSub: { color: UI.dim, fontSize: 12, marginTop: 2 },
@@ -139,6 +139,6 @@ const styles = StyleSheet.create({
     minWidth: 72,
     alignItems: 'center',
   },
-  priceText: { color: UI.bg, fontWeight: '800' },
+  priceText: { color: '#FFFFFF', fontWeight: '800' },
   link: { color: UI.dim, fontSize: 13, textDecorationLine: 'underline' },
 });

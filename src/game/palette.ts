@@ -15,18 +15,21 @@ export const COLORS = [
 /** Renk körlüğü modu için (Faz 3) */
 export const SYMBOLS = ['●', '▲', '■', '◆', '★', '✚', '⬟', '♥', '○', '▼'];
 
-// Glugo ile aynı lacivert palet ve kart düzeni (iki oyun aynı aileden görünsün).
+// Açık renk sistemi ve makul boyutlar (Faz 6 Aşama A)
 export const UI = {
-  bg: '#0F1B2D',
-  bg2: '#16263D',
-  panel: '#1E3250',
-  panelHi: '#294266',
-  rail: '#1E3250',
-  railEdge: '#2F4C74',
-  text: '#F4F7FB',
-  dim: '#9DB0C8',
-  accent: '#56CCF2',
-  gold: '#F2C94C',
-  danger: '#E8453C',
-  secret: '#3A5274',
+  bg: '#DFF3FF', // Gökyüzü, ana zemin
+  bg2: '#F4F7FB', // ikincil zemin
+  panel: '#FFFFFF', // kart
+  panelHi: '#EEF4FB', // seçili / basılı kart
+  rail: '#CBD5E1', // ray, ayraç
+  railEdge: '#B9C7DB', //
+  text: '#1F2A44', // Mürekkep
+  dim: '#5B6785', // ikincil metin (beyaz üzerinde ≥ 4.5:1)
+  accent: '#3A86FF', // Okyanus
+  gold: '#FFB020', // Güneş, ana düğme
+  danger: '#FF5A5F', // Mercan
+  secret: '#8B5CF6', // Üzüm
+  mint: '#22C27A', // Nane
+  grass: '#BDEBC8', // çimen
+  shadow: 'rgba(31,42,68,0.12)', // "basılabilir" alt gölge (0 3–5px 0)
 };

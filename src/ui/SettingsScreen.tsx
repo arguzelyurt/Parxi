@@ -65,7 +65,7 @@ export default function SettingsScreen({ progress, update, onShop, onRestore, pr
                   onPress={() => update((p) => ({ ...p, speed: sp }))}
                   style={[styles.segBtn, progress.speed === sp && styles.segOn]}
                 >
-                  <Text style={[styles.segText, progress.speed === sp && { color: UI.bg }]}>{speedName(sp)}</Text>
+                  <Text style={[styles.segText, progress.speed === sp && { color: '#FFFFFF' }]}>{speedName(sp)}</Text>
                 </Pressable>
               ))}
             </View>
@@ -84,7 +84,7 @@ export default function SettingsScreen({ progress, update, onShop, onRestore, pr
                   onPress={() => update((p) => ({ ...p, lang: l }))}
                   style={[styles.segBtn, progress.lang === l && styles.segOn]}
                 >
-                  <Text style={[styles.segText, progress.lang === l && { color: UI.bg }]}>
+                  <Text style={[styles.segText, progress.lang === l && { color: '#FFFFFF' }]}>
                     {l === 'auto' ? t('settings.langAuto') : l === 'tr' ? 'Türkçe' : 'English'}
                   </Text>
                 </Pressable>
@@ -160,9 +160,9 @@ const styles = StyleSheet.create({
   accountCard: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   accountIcon: { fontSize: 30 },
   chev: { color: UI.dim, fontSize: 30, fontWeight: '300' },
-  content: { paddingHorizontal: 24, paddingBottom: 24 },
+  content: { paddingHorizontal: 20, paddingBottom: 24 },
   segment: { flexDirection: 'row', gap: 6, marginTop: 10 },
-  segBtn: { flex: 1, paddingVertical: 9, borderRadius: 10, backgroundColor: UI.bg2, alignItems: 'center' },
+  segBtn: { flex: 1, paddingVertical: 9, borderRadius: 10, backgroundColor: UI.panelHi, alignItems: 'center' },
   segOn: { backgroundColor: UI.accent },
   segText: { color: UI.text, fontWeight: '700', fontSize: 13 },
   row: { flexDirection: 'row', alignItems: 'center' },
@@ -171,7 +171,7 @@ const styles = StyleSheet.create({
     padding: 12,
     borderRadius: 12,
     borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.15)',
+    borderColor: 'rgba(31,42,68,0.15)',
     borderStyle: 'dashed',
   },
   devLabel: { color: UI.dim, fontSize: 11, fontWeight: '700', marginBottom: 8 },

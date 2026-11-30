@@ -83,7 +83,7 @@ export default function DailyScreen({ progress, todayKey, onPlay, onShop, onGem 
               return (
                 <View key={d} style={styles.dayCol}>
                   <View style={[styles.dayDot, stars > 0 && styles.dayDone, isToday && styles.dayToday]}>
-                    <Text style={[styles.dayMark, stars > 0 && { color: UI.bg }]}>{stars > 0 ? '✓' : ''}</Text>
+                    <Text style={[styles.dayMark, stars > 0 && { color: '#FFFFFF' }]}>{stars > 0 ? '✓' : ''}</Text>
                   </View>
                   <Text style={[styles.dayName, isToday && { color: UI.text }]}>{day}</Text>
                 </View>

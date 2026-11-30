@@ -248,7 +248,7 @@ function FloorCard(p: { m: MapInfo; y: number; w: number; progress: Progress; st
           {mapName(m)}
         </Text>
         {state === 'done' && <Text style={styles.cardStat}>★ {starSum}/{m.size * 3}</Text>}
-        {state === 'current' && <Text style={[styles.cardStat, { color: '#9FE2FF' }]}>{doneCount}/{m.size}</Text>}
+        {state === 'current' && <Text style={[styles.cardStat, { color: '#2A6FD6' }]}>{doneCount}/{m.size}</Text>}
         {state === 'locked' ? (
           <Shake every={2200}>
             <Image source={ICONS.lock} style={styles.headIcon} />
@@ -296,10 +296,10 @@ function FloorCard(p: { m: MapInfo; y: number; w: number; progress: Progress; st
 }
 
 const LOOK = {
-  done: { bg: '#1C3A2A', border: '#3BCE7A' },
-  current: { bg: '#13223A', border: UI.accent },
-  next: { bg: '#16263D', border: '#2F4C74' },
-  locked: { bg: '#141C2B', border: '#2A3A55' },
+  done: { bg: '#FFFFFF', border: '#22C27A' },
+  current: { bg: '#FFFFFF', border: '#3A86FF' },
+  next: { bg: '#EEF1F6', border: '#C9D3E3' },
+  locked: { bg: '#EEF1F6', border: '#C9D3E3' },
 };
 
 export function MiniCar({ color, w = 26, h = 14 }: { color: string; w?: number; h?: number }) {
@@ -322,7 +322,7 @@ export function Hazard({ w, h = 16 }: { w: number; h?: number }) {
 
 function Divider({ section, maps, y, w, claimed, open }: { section: number; maps: MapInfo[]; y: number; w: number; claimed: boolean; open: boolean }) {
   return (
-    <View style={[styles.div, { top: y, width: w }, !open && { borderColor: '#2A3A55' }]}>
+    <View style={[styles.div, { top: y, width: w }, !open && { borderColor: '#C9D3E3', backgroundColor: '#EEF1F6' }]}>
       <Image source={ICONS[open ? 'chest-gold' : 'lock']} style={{ width: 36, height: 36, opacity: claimed ? 0.5 : 1 }} />
       <View style={{ flex: 1 }}>
         <Text style={styles.divKicker}>{t('map.section', { n: section + 1 })}</Text>
@@ -350,35 +350,71 @@ function Unlocking({ section }: { section: number }) {
 }
 
 const styles = StyleSheet.create({
-  ramp: { position: 'absolute', height: 30, backgroundColor: '#545B6B', borderWidth: 3, borderColor: '#1A1D26', borderRadius: 14, justifyContent: 'center' },
-  rampLine: { height: 0, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#F2E3B8', marginHorizontal: 8 },
-  light: { position: 'absolute', backgroundColor: '#1A1D26', borderRadius: 7, padding: 3 },
+  ramp: { position: 'absolute', height: 30, backgroundColor: '#E9EEF5', borderWidth: 3, borderColor: '#B9C4D6', borderRadius: 14, justifyContent: 'center' },
+  rampLine: { height: 0, borderTopWidth: 3, borderStyle: 'dashed', borderColor: '#FFB020', marginHorizontal: 8 },
+  light: { position: 'absolute', backgroundColor: '#CBD5E1', borderRadius: 7, padding: 3 },
   lamp: { width: 10, height: 10, borderRadius: 5 },
-  card: { position: 'absolute', left: 12, height: FLOOR_H, borderRadius: 18, borderWidth: 3, padding: 10, gap: 8, overflow: 'hidden' },
+  card: {
+    position: 'absolute',
+    left: 12,
+    height: FLOOR_H,
+    borderRadius: 18,
+    borderWidth: 3,
+    padding: 10,
+    gap: 8,
+    overflow: 'hidden',
+    shadowColor: 'rgba(31,42,68,0.07)',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 2,
+  },
   cardHead: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  kat: { backgroundColor: UI.bg, borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
-  katText: { color: UI.gold, fontSize: 11, fontWeight: '900' },
+  kat: { backgroundColor: '#1F2A44', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
+  katText: { color: '#FFD23F', fontSize: 11, fontWeight: '900' },
   mapDot: { width: 8, height: 8, borderRadius: 4 },
-  cardName: { flex: 1, color: UI.text, fontSize: 17, fontWeight: '900' },
-  cardStat: { color: '#8FF0B4', fontSize: 13, fontWeight: '900' },
+  cardName: { flex: 1, color: UI.text, fontSize: 16, fontWeight: '900' },
+  cardStat: { color: '#1F9D5A', fontSize: 12, fontWeight: '900' },
   headIcon: { width: 28, height: 28 },
-  cardRow: { flexDirection: 'row', alignItems: 'center', gap: 5, borderTopWidth: 2, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.22)', paddingTop: 9, minHeight: 44 },
-  mini: { borderRadius: 5, borderWidth: 2, borderColor: '#1A1D26', alignItems: 'center', justifyContent: 'center' },
-  miniCab: { backgroundColor: '#1E2636', borderRadius: 3 },
-  emptyBay: { width: 22, height: 14, borderRadius: 4, borderWidth: 1.5, borderStyle: 'dashed', borderColor: 'rgba(242,227,184,0.4)' },
+  cardRow: { flexDirection: 'row', alignItems: 'center', gap: 5, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#E2E8F2', paddingTop: 8, minHeight: 44 },
+  mini: { borderRadius: 5, borderWidth: 2, borderColor: '#1F2A44', alignItems: 'center', justifyContent: 'center' },
+  miniCab: { backgroundColor: '#5B6785', borderRadius: 3 },
+  emptyBay: { width: 22, height: 14, borderRadius: 4, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#CBD5E1' },
   nextText: { color: UI.dim, fontWeight: '900', fontSize: 13, marginLeft: 'auto' },
-  enter: { backgroundColor: UI.accent, borderRadius: 11, paddingHorizontal: 11, paddingVertical: 6 },
-  enterText: { color: UI.bg, fontWeight: '900', fontSize: 14 },
-  hazard: { borderRadius: 8, overflow: 'hidden', backgroundColor: '#1A1D26', opacity: 0.6 },
-  stripe: { position: 'absolute', width: 10, backgroundColor: UI.gold, transform: [{ rotate: '35deg' }] },
-  veil: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: 'rgba(15,27,45,0.25)' },
-  div: { position: 'absolute', left: 12, height: DIV_H, borderRadius: 16, borderWidth: 2, borderColor: UI.gold, backgroundColor: '#2E2810', flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 12 },
-  divKicker: { color: UI.gold, fontSize: 11, fontWeight: '900', letterSpacing: 1 },
-  divName: { color: UI.text, fontSize: 14, fontWeight: '900' },
-  divReward: { color: '#8FF0B4', fontWeight: '900', fontSize: 14 },
+  enter: {
+    backgroundColor: '#FFB020',
+    borderRadius: 11,
+    paddingHorizontal: 11,
+    paddingVertical: 6,
+    shadowColor: '#D98E00',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 2,
+  },
+  enterText: { color: '#FFFFFF', fontWeight: '900', fontSize: 13 },
+  hazard: { borderRadius: 8, overflow: 'hidden', backgroundColor: '#1F2A44', opacity: 0.55 },
+  stripe: { position: 'absolute', width: 10, backgroundColor: '#FFD23F', transform: [{ rotate: '35deg' }] },
+  veil: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: 'rgba(31,42,68,0.06)' },
+  div: {
+    position: 'absolute',
+    left: 12,
+    height: DIV_H,
+    borderRadius: 16,
+    borderWidth: 2,
+    borderColor: '#FFB020',
+    backgroundColor: '#FFF4D6',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 12,
+  },
+  divKicker: { color: '#C27C00', fontSize: 10, fontWeight: '900', letterSpacing: 1 },
+  divName: { color: UI.text, fontSize: 13, fontWeight: '900' },
+  divReward: { color: '#1F9D5A', fontWeight: '900', fontSize: 13 },
   cloud: { position: 'absolute', left: 0 },
-  cloudShape: { width: 200, height: 70, borderRadius: 40, backgroundColor: 'rgba(231,238,247,0.2)' },
+  cloudShape: { width: 200, height: 70, borderRadius: 40, backgroundColor: '#FFFFFF', opacity: 0.85 },
   more: { position: 'absolute', left: 0, right: 0, textAlign: 'center', color: UI.dim, fontSize: 12 },
-  unlock: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(5,10,20,0.6)', gap: 12, zIndex: 40 },
+  unlock: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(31,42,68,0.5)', gap: 12, zIndex: 40 },
   unlockText: { color: UI.gold, fontSize: 22, fontWeight: '900', letterSpacing: 2 },
 });

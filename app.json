@@ -5,8 +5,8 @@
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "dark",
-    "backgroundColor": "#0F1B2D",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#DFF3FF",
     "ios": {
       "supportsTablet": true,
       "requireFullScreen": true,
@@ -24,7 +24,7 @@
     "android": {
       "package": "com.parxi.game",
       "adaptiveIcon": {
-        "backgroundColor": "#0F1B2D",
+        "backgroundColor": "#DFF3FF",
         "foregroundImage": "./assets/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false,
@@ -79,7 +79,7 @@
           "image": "./assets/splash-icon.png",
           "imageWidth": 220,
           "resizeMode": "contain",
-          "backgroundColor": "#0F1B2D"
+          "backgroundColor": "#DFF3FF"
         }
       ],
       "expo-localization",

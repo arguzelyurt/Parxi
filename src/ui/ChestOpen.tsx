@@ -163,7 +163,7 @@ export default function ChestOpen(props: {
 
 const styles = StyleSheet.create({
   fill: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, zIndex: 50 },
-  backdrop: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: 'rgba(5,10,20,0.88)' },
+  backdrop: { position: 'absolute', left: 0, top: 0, right: 0, bottom: 0, backgroundColor: 'rgba(31,42,68,0.75)' },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 18, gap: 10 },
   kicker: { fontSize: 18, fontWeight: '900', letterSpacing: 2 },
   stage: { width: 260, height: 220, alignItems: 'center', justifyContent: 'center' },
@@ -178,5 +178,5 @@ const styles = StyleSheet.create({
   cardValue: { color: UI.text, fontSize: 18, fontWeight: '900', marginTop: 2, maxWidth: 160 },
   cardLabel: { color: UI.dim, fontSize: 12, fontWeight: '800' },
   btn: { marginTop: 10, backgroundColor: UI.gold, borderRadius: 18, paddingVertical: 14, paddingHorizontal: 48, borderBottomWidth: 4, borderBottomColor: '#C78F00' },
-  btnText: { color: UI.bg, fontSize: 22, fontWeight: '900' },
+  btnText: { color: '#FFFFFF', fontSize: 22, fontWeight: '900' },
 });

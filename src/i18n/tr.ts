@@ -21,6 +21,8 @@ export const tr = {
   'tab.map': 'Harita',
   'home.daily': 'Günlük',
   'home.missions': 'Görevler',
+  'home.chest': 'Sandık',
+  'home.footerNote': 'Menüler bir boy küçük, yazılar 12–17 pt. Zemin gökyüzü ve çimen; bulutlar kayar, logo harfleri sırayla zıplar, Oyna düğmesinden ışık geçer.',
   'game.prize': 'Bitir, bu araba senin!',
   'game.mapDone': 'Harita tamamlandı!',
   'map.title': 'Harita',

@@ -691,7 +691,7 @@ export default function App() {
     <SafeAreaProvider>
       <FlyCoinsProvider>
       <MoneyNav.Provider value={openMoney}>
-      <StatusBar style="light" />
+      <StatusBar style="dark" />
       <SafeAreaView
         style={{
           flex: 1,

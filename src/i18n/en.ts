@@ -23,6 +23,8 @@ export const en: Record<keyof typeof tr, string> = {
   'tab.map': 'Map',
   'home.daily': 'Daily',
   'home.missions': 'Missions',
+  'home.chest': 'Chest',
+  'home.footerNote': 'Menus are reasonably sized, text is 12–17 pt. Sky and grass background; clouds drift, logo letters bounce, light sweeps across Play button.',
   'game.prize': 'Finish it, this car is yours!',
   'game.mapDone': 'Map complete!',
   'map.title': 'Map',

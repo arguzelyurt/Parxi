@@ -26,12 +26,12 @@ function TabIcon({ name, on }: { name: IconName; on: boolean }) {
     <Animated.View
       style={{
         transform: [
-          { translateY: a.interpolate({ inputRange: [0, 1], outputRange: [0, -6] }) },
-          { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.86, 1.12] }) },
+          { translateY: a.interpolate({ inputRange: [0, 1], outputRange: [0, -4] }) },
+          { scale: a.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1.08] }) },
         ],
       }}
     >
-      <Image source={ICONS[name]} style={{ width: 34, height: 34, opacity: on ? 1 : 0.7 }} />
+      <Image source={ICONS[name]} style={{ width: 22, height: 22, opacity: on ? 1 : 0.65 }} />
     </Animated.View>
   );
 }
@@ -48,7 +48,7 @@ export default function TabBar({ tab, onTab, dots }: { tab: Tab; onTab(t: Tab): 
               <TabIcon name={item.icon} on={on} />
               {dots[item.key] && <View style={styles.dot} />}
             </View>
-            <Text style={[styles.label, on && { color: UI.text }]}>{t(item.label)}</Text>
+            <Text style={[styles.label, on && styles.labelOn]}>{t(item.label)}</Text>
           </Pressable>
         );
       })}
@@ -59,27 +59,34 @@ export default function TabBar({ tab, onTab, dots }: { tab: Tab; onTab(t: Tab): 
 const styles = StyleSheet.create({
   bar: {
     flexDirection: 'row',
-    backgroundColor: UI.bg2,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(255,255,255,0.06)',
-    paddingTop: 8,
-    paddingBottom: 6,
+    height: 70,
+    backgroundColor: '#FFFFFF',
+    borderTopLeftRadius: 22,
+    borderTopRightRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'space-around',
+    shadowColor: 'rgba(31,42,68,0.08)',
+    shadowOffset: { width: 0, height: -2 },
+    shadowOpacity: 1,
+    shadowRadius: 10,
+    elevation: 8,
+    paddingHorizontal: 8,
   },
-  item: { flex: 1, alignItems: 'center', gap: 3 },
-  iconWrap: { width: 56, height: 40, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  iconOn: { backgroundColor: UI.panelHi },
-  icon: { color: UI.dim, fontSize: 22 },
-  label: { color: UI.dim, fontSize: 13, fontWeight: '800' },
-  // Bildirim ışığı: kırmızı, kenarlıklı, ikonun köşesinde (gözden kaçmasın)
+  item: { flex: 1, alignItems: 'center', gap: 2 },
+  iconWrap: { width: 44, height: 32, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  iconOn: { backgroundColor: '#DCEBFF' },
+  label: { color: '#8592AD', fontSize: 11, fontWeight: '800' },
+  labelOn: { color: UI.accent, fontWeight: '900' },
+  // Bildirim ışığı: kırmızı, kenarlıklı, ikonun köşesinde
   dot: {
     position: 'absolute',
-    top: -1,
-    right: 4,
-    width: 14,
-    height: 14,
-    borderRadius: 7,
+    top: -2,
+    right: 2,
+    width: 12,
+    height: 12,
+    borderRadius: 6,
     backgroundColor: UI.danger,
     borderWidth: 2,
-    borderColor: UI.bg2,
+    borderColor: '#FFFFFF',
   },
 });

@@ -22,15 +22,15 @@ export function Btn(props: {
       onPress={props.onPress}
       style={({ pressed }) => [
         styles.btn,
-        props.primary && { backgroundColor: UI.accent },
-        props.gold && { backgroundColor: UI.gold },
+        props.primary && { backgroundColor: UI.accent, shadowColor: '#1A5EC2' },
+        props.gold && { backgroundColor: UI.gold, shadowColor: '#D98E00' },
         { opacity: props.disabled ? 0.45 : pressed ? 0.8 : 1 },
       ]}
     >
       {props.loading ? (
-        <ActivityIndicator color={filled ? UI.bg : UI.text} />
+        <ActivityIndicator color={filled ? '#FFFFFF' : UI.text} />
       ) : (
-        <Text style={[styles.btnText, filled && { color: UI.bg }]}>{props.label}</Text>
+        <Text style={[styles.btnText, filled && { color: '#FFFFFF' }]}>{props.label}</Text>
       )}
     </Pressable>
   );
@@ -55,7 +55,7 @@ export interface Money3 {
 }
 
 const PILL_ICON: Record<FlyKind, keyof typeof ICONS> = { coins: 'coin', gems: 'gem', tickets: 'ticket' };
-const PILL_COLOR: Record<FlyKind, string> = { coins: UI.gold, gems: '#9FD0FF', tickets: '#8FF0B4' };
+const PILL_COLOR: Record<FlyKind, string> = { coins: '#C27C00', gems: '#2A6FD6', tickets: '#1F9D5A' };
 
 /** Tek para sayacı: uçan paraların hedefi; para gelince zıplar */
 export function Pill({ kind, value, onPress, small }: { kind: FlyKind; value: number; onPress?(): void; small?: boolean }) {
@@ -72,7 +72,7 @@ export function Pill({ kind, value, onPress, small }: { kind: FlyKind; value: nu
         style={[styles.coinPill, small && styles.pillSmall, { transform: [{ scale }] }]}
       >
         <Image source={ICONS[PILL_ICON[kind]]} style={small ? styles.iconSmall : styles.coinIcon} />
-        <Text style={[styles.coins, { color: PILL_COLOR[kind] }, small && { fontSize: 15 }]}>{num(value)}</Text>
+        <Text style={[styles.coins, { color: PILL_COLOR[kind] }, small && { fontSize: 13 }]}>{num(value)}</Text>
         {press && !small && <Text style={styles.coinPlus}>+</Text>}
       </Animated.View>
     </Pressable>
@@ -118,29 +118,60 @@ export function Card({ children, style, onPress }: { children: React.ReactNode; 
 }
 
 export const kit = StyleSheet.create({
-  cardTitle: { color: UI.text, fontSize: 19, fontWeight: '800' },
-  cardSub: { color: UI.dim, fontSize: 15, marginTop: 4 },
-  section: { color: UI.dim, fontSize: 14, fontWeight: '800', letterSpacing: 1, marginTop: 18, marginBottom: 8 },
+  cardTitle: { color: UI.text, fontSize: 16, fontWeight: '800' },
+  cardSub: { color: UI.dim, fontSize: 13, marginTop: 3 },
+  section: { color: UI.dim, fontSize: 11, fontWeight: '900', letterSpacing: 1, marginTop: 16, marginBottom: 6 },
 });
 
 const styles = StyleSheet.create({
   btn: {
     alignSelf: 'stretch',
-    paddingVertical: 17,
+    paddingVertical: 14,
     paddingHorizontal: 12,
     borderRadius: 16,
-    backgroundColor: UI.bg2,
+    backgroundColor: UI.panel,
     alignItems: 'center',
     marginTop: 8,
+    shadowColor: UI.shadow,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 2,
   },
-  btnText: { color: UI.text, fontSize: 19, fontWeight: '800', textAlign: 'center' },
-  link: { color: UI.dim, fontSize: 16, textDecorationLine: 'underline' },
-  coins: { color: UI.gold, fontSize: 20, fontWeight: '900' },
-  coinPill: { flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: UI.panel, borderRadius: 16, paddingLeft: 5, paddingRight: 4, paddingVertical: 4 },
-  pillSmall: { paddingRight: 9, gap: 4, paddingVertical: 3 },
-  coinIcon: { width: 24, height: 24 },
-  iconSmall: { width: 20, height: 20 },
-  coinPlus: { color: UI.bg, backgroundColor: UI.accent, fontSize: 16, fontWeight: '900', width: 22, height: 22, borderRadius: 11, textAlign: 'center', lineHeight: 22, overflow: 'hidden' },
+  btnText: { color: UI.text, fontSize: 16, fontWeight: '800', textAlign: 'center' },
+  link: { color: UI.dim, fontSize: 14, textDecorationLine: 'underline' },
+  coins: { color: UI.gold, fontSize: 15, fontWeight: '900' },
+  coinPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: UI.panel,
+    borderRadius: 14,
+    paddingLeft: 4,
+    paddingRight: 8,
+    paddingVertical: 3,
+    shadowColor: UI.shadow,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 1,
+  },
+  pillSmall: { paddingRight: 8, gap: 4, paddingVertical: 2 },
+  coinIcon: { width: 20, height: 20 },
+  iconSmall: { width: 18, height: 18 },
+  coinPlus: {
+    color: '#FFFFFF',
+    backgroundColor: UI.accent,
+    fontSize: 14,
+    fontWeight: '900',
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    textAlign: 'center',
+    lineHeight: 18,
+    overflow: 'hidden',
+    marginLeft: 2,
+  },
   tabHeader: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -150,6 +181,15 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 8,
   },
-  tabTitle: { color: UI.text, fontSize: 26, fontWeight: '900', flexShrink: 1 },
-  card: { backgroundColor: UI.panel, borderRadius: 18, padding: 16 },
+  tabTitle: { color: UI.text, fontSize: 22, fontWeight: '900', flexShrink: 1 },
+  card: {
+    backgroundColor: UI.panel,
+    borderRadius: 20,
+    padding: 14,
+    shadowColor: UI.shadow,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 2,
+  },
 });

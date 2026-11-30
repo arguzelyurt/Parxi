@@ -1,26 +1,24 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from './Text';
-import { streakAlive } from '../core/daily';
-import { CAR_MODELS, carByKey, nextCar } from '../core/garage';
+import { CAR_MODELS, carByKey } from '../core/garage';
 import { isHardLevel } from '../core/generator';
-import { mapOfLevel, mapReward } from '../core/maps';
+import { mapOfLevel } from '../core/maps';
 import { canClaimChest, canClaimMission, MissionState } from '../core/missions';
 import { settleLives } from '../core/lives';
 import { UI } from '../game/palette';
 import { starterOfferActive } from '../game/purchases';
 import { Progress } from '../game/storage';
 import { Key, t } from '../i18n';
-import CarArt from './CarArt';
-import { carName, levelsDone } from './GarageScreen';
 import { MoneyBar } from './kit';
 import { WeeklyState, weeklyReady } from '../core/weekly';
 import { coinX2Active, infiniteLivesActive } from '../game/economy';
-import { fmtMs } from './Lives';
 import { LivesPill, useNow } from './Lives';
 import { Wiggle } from './MissionsPanel';
 import { AnimatedLogo, Showcase } from './Showcase';
 import { ICONS } from './icons';
+import { Drift, Pop, useReduceMotion } from './anim';
+import { useLayout } from './layout';
 
 interface Props {
   progress: Progress;
@@ -39,245 +37,359 @@ interface Props {
 }
 
 /**
- * Ana sayfa: "kaldığın yerden devam" kartı oyuncuyu yönlendirir: haritadaki yerini, geçtiği son
- * seviyeleri ve yakın hedefleri (harita ödülü, sıradaki araba, zor seviye) gösterir.
+ * Ana sayfa (Faz 6 Aşama A):
+ * Açık renkli, canlı ve ASMR temelli gökyüzü & çimen zemini, kayan bulutlar, güneş,
+ * zıplayan Parxi logosu, süzülen vitrin arabası, beyaz "kaldığın yerden" kartı,
+ * ışık geçen "Oyna" düğmesi ve 4'lü kısayollar (Günlük, Görevler, Sandık, Temalar).
  */
 export default function HomeScreen(p: Props) {
-  const { progress, todayKey } = p;
+  const { progress } = p;
+  const { width } = useLayout();
   const now = useNow(1000);
   const n = progress.level;
   const map = mapOfLevel(n);
-  const inMap = n - map.first;
-  const toMapEnd = map.last - n + 1;
-  const dailyDone = progress.daily.lastDoneKey === todayKey;
-  const streak = streakAlive(progress.daily.lastDoneKey, todayKey) ? progress.daily.streak : 0;
-  const done = levelsDone(progress);
-  const owned = CAR_MODELS.filter((m) => m.level <= Math.max(1, done)).length;
-  const car = nextCar(done);
-  const toCar = car ? car.level - n + 1 : 0;
+  const inMap = Math.max(1, n - map.first);
   const m = p.missions;
-  const missionsDone = m.claimed.filter(Boolean).length;
   const missionReady = m.missions.some((_, i) => canClaimMission(m, i)) || canClaimChest(m) || weeklyReady(p.weekly);
-  const x2 = coinX2Active(progress, now);
-  const inf = infiniteLivesActive(progress, now);
   const starter = starterOfferActive(progress, now);
   const lives = infiniteLivesActive(progress, now) ? 5 : settleLives(progress.lives, now).count;
-  const hard = isHardLevel(n);
+  const reduceMotion = useReduceMotion();
 
-  // Yol: geçilen son 2 seviye, şu anki, sonraki 3
-  const road = [-2, -1, 0, 1, 2, 3].map((d) => n + d).filter((lv) => lv >= 1);
-
-  // "Devam et" düğmesi hafifçe nefes alır
-  const pulse = useRef(new Animated.Value(0)).current;
+  // "Oyna" düğmesi ışık şeridi (3 s'de bir skewX(-20deg) beyaz şerit)
+  const shine = useRef(new Animated.Value(0)).current;
   useEffect(() => {
+    if (reduceMotion) {
+      shine.setValue(0);
+      return;
+    }
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.timing(pulse, { toValue: 1, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
-        Animated.timing(pulse, { toValue: 0, duration: 900, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+        Animated.timing(shine, { toValue: 1, duration: 1000, easing: Easing.inOut(Easing.ease), useNativeDriver: true }),
+        Animated.delay(2000),
       ]),
     );
     loop.start();
     return () => loop.stop();
-  }, [pulse]);
-  const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.035] });
+  }, [shine, reduceMotion]);
+
+  const shineTranslate = shine.interpolate({
+    inputRange: [0, 1],
+    outputRange: [-160, 360],
+  });
 
   return (
-    <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
-      <View style={styles.top}>
-        {starter ? (
-          <Pressable onPress={p.onShop} style={styles.offer}>
-            <Text style={styles.offerText}>🎁 {t('home.starterTitle')}</Text>
-          </Pressable>
-        ) : (
+    <View style={styles.container}>
+      {/* Arka plan: Gökyüzü, çimen, tepe kavisi, kayan bulutlar ve güneş */}
+      <View style={styles.bgSky} pointerEvents="none">
+        {/* Alt çimen */}
+        <View style={styles.bgGrass} />
+        {/* Tepe kavisi */}
+        <View style={styles.bgHill} />
+        {/* Kayan bulutlar */}
+        <Drift from={-160} to={width + 100} ms={24000} style={styles.cloud1}>
+          <View style={styles.cloudShape1} />
+        </Drift>
+        <Drift from={-160} to={width + 100} ms={31000} offset={0.4} style={styles.cloud2}>
+          <View style={styles.cloudShape2} />
+        </Drift>
+        {/* Güneş */}
+        <View style={styles.sunOuter}>
+          <View style={styles.sunInner} />
+        </View>
+      </View>
+
+      <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.content}>
+        {/* Üst çubuk: Canlar ve Paralar */}
+        <View style={styles.topBar}>
           <LivesPill lives={progress.lives} compact infiniteUntil={progress.boosts.infiniteLivesUntil} onPress={p.onLives} />
-        )}
-        <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-          {starter && <LivesPill lives={progress.lives} compact infiniteUntil={progress.boosts.infiniteLivesUntil} onPress={p.onLives} />}
-          <MoneyBar money={progress} small />
+          <View style={styles.topRight}>
+            {starter && (
+              <Pressable onPress={p.onShop} style={styles.offerBadge}>
+                <Text style={styles.offerText}>🎁</Text>
+              </Pressable>
+            )}
+            <MoneyBar money={progress} small />
+          </View>
         </View>
-      </View>
 
-      <View style={styles.hero}>
-        <AnimatedLogo size={50} />
-        <Pressable onPress={p.onGarage}>
-          <Showcase model={carByKey(progress.favoriteCar)} width={250} />
-        </Pressable>
-      </View>
+        {/* Canlı Parxi Başlığı */}
+        <View style={styles.headerArea}>
+          <AnimatedLogo size={44} />
+        </View>
 
-      {/* Kaldığın yerden devam */}
-      <View style={[styles.journey, { borderColor: map.color }]}>
-        <Pressable onPress={p.onMap} style={styles.mapHead}>
-          <View style={[styles.mapBadge, { backgroundColor: map.color }]}>
-            <Text style={styles.mapIcon}>{map.icon}</Text>
-          </View>
-          <View style={{ flex: 1 }}>
-            <Text style={styles.kicker}>{n === 1 ? t('home.start') : t('home.continue')}</Text>
-            <Text style={styles.mapName}>
-              {t(`map.${map.key}` as Key)} · {inMap}/{map.size}
-            </Text>
-          </View>
-          <Text style={styles.chev}>›</Text>
-          {p.dots.map && <View style={styles.dot} />}
+        {/* Vitrin Arabası */}
+        <Pressable onPress={p.onGarage} style={styles.showcaseWrap}>
+          <Showcase model={carByKey(progress.favoriteCar)} width={Math.min(260, width * 0.68)} />
         </Pressable>
 
-        <View style={styles.road}>
-          <View style={[styles.roadLine, { backgroundColor: map.color }]} />
-          {road.map((lv) => {
-            const isDone = lv < n;
-            const here = lv === n;
-            const st = progress.stars[`L${lv}`] ?? 0;
-            const gift = lv === map.last;
-            const carHere = car && lv === car.level;
-            return (
-              <View key={lv} style={styles.stop}>
-                <View
-                  style={[
-                    styles.stopDot,
-                    isDone && { backgroundColor: map.color },
-                    here && [styles.stopHere, { borderColor: map.color }],
-                    isHardLevel(lv) && !isDone && !here && styles.stopHard,
-                  ]}
-                >
-                  <Text style={[styles.stopNum, isDone && { color: UI.bg }, here && styles.stopNumHere]}>
-                    {gift && !isDone ? '🎁' : carHere && !here ? '🚗' : lv}
-                  </Text>
-                </View>
-                <Text style={styles.stopStars}>{isDone ? '★'.repeat(st) || '✓' : here ? '▲' : ' '}</Text>
-              </View>
-            );
-          })}
-        </View>
-
-        <View style={styles.goals}>
-          <Goal
-            icon="🎁"
-            text={`${toMapEnd <= 1 ? t('home.goalMapNow') : t('home.goalMap', { n: toMapEnd })}  +${mapReward(map.index).gems}💎`}
-          />
-          {car && (
-            <Goal
-              icon="🚗"
-              text={toCar <= 1 ? t('home.goalCarNow', { name: carName(car.key) }) : t('home.goalCar', { n: toCar })}
-              art={<CarArt model={car} width={64} silhouette={toCar > 1} />}
-            />
-          )}
-          {hard && <Goal icon="⚡" text={t('home.goalHard')} hot />}
-          {x2 && <Goal icon="✖2" text={`${t('home.x2On')} · ${fmtMs(progress.boosts.coinX2Until - now)}`} hot />}
-          {inf && <Goal icon="♾️" text={`${t('home.infOn')} · ${fmtMs(progress.boosts.infiniteLivesUntil - now)}`} />}
-        </View>
-
-        <Animated.View style={{ transform: [{ scale: lives > 0 ? scale : 1 }] }}>
-          <Pressable
-            onPress={p.onPlay}
-            style={({ pressed }) => [styles.play, { backgroundColor: lives > 0 ? UI.accent : UI.panelHi }, pressed && { opacity: 0.9 }]}
-          >
-            <Text style={[styles.playText, lives === 0 && { color: UI.text }]}>
-              {lives > 0 ? `▶  ${n === 1 ? t('home.playFirst') : t('home.playOn')}` : `❤ ${t('home.noLives')}`}
-            </Text>
-            <Text style={[styles.playSub, lives === 0 && { color: UI.dim }]}>{t('common.level', { n })}</Text>
+        {/* "Kaldığın Yerden" Kartı */}
+        <View style={styles.journeyCard}>
+          <Pressable onPress={p.onMap} style={styles.journeyHead}>
+            <View style={styles.floorBadge}>
+              <Text style={styles.floorBadgeText}>-{map.index + 1}</Text>
+            </View>
+            <View style={styles.journeyInfo}>
+              <Text style={styles.journeyKicker}>KALDIĞIN YERDEN</Text>
+              <Text style={styles.journeyTitle}>
+                {t(`map.${map.key}` as Key)} · {inMap}/{map.size}
+              </Text>
+            </View>
+            <View style={styles.progressTrack}>
+              <View style={[styles.progressFill, { width: `${Math.min(100, Math.max(10, (inMap / map.size) * 100))}%` }]} />
+            </View>
           </Pressable>
-        </Animated.View>
-      </View>
 
-      <View style={styles.tiles}>
-        <Tile icon="calendar" label={t('home.daily')} value={dailyDone ? '✓' : `🔥${streak}`} dot={!dailyDone} onPress={p.onDaily} />
-        <Tile icon="car" label={t('tab.garage')} value={`${owned}/${CAR_MODELS.length}`} dot={p.dots.garage} onPress={p.onGarage} />
-        <Tile icon="missions" label={t('home.missions')} value={`${missionsDone}/${m.missions.length}`} alert={missionReady} onPress={p.onMissions} />
-      </View>
+          {/* Oyna Düğmesi */}
+          <Pop k={1.03} ms={900}>
+            <Pressable
+              onPress={p.onPlay}
+              style={({ pressed }) => [
+                styles.playBtn,
+                lives === 0 && { backgroundColor: UI.panelHi },
+                pressed && { opacity: 0.9 },
+              ]}
+            >
+              {/* Işık şeridi */}
+              {!reduceMotion && lives > 0 && (
+                <Animated.View
+                  pointerEvents="none"
+                  style={[
+                    styles.shineBar,
+                    {
+                      transform: [{ translateX: shineTranslate }, { skewX: '-20deg' }],
+                    },
+                  ]}
+                />
+              )}
+              <Text style={[styles.playBtnText, lives === 0 && { color: UI.text }]}>
+                {lives > 0 ? `▶ Oyna · Seviye ${n}` : `❤ ${t('home.noLives')}`}
+              </Text>
+            </Pressable>
+          </Pop>
+        </View>
 
-      {progress.level > 30 && progress.piggy >= 100 && (
-        <Pressable onPress={p.onShop} style={styles.piggy}>
-          <Text style={styles.piggyText}>🐷 {progress.piggy} 💎</Text>
-        </Pressable>
-      )}
+        {/* 4'lü Kısayol Kartları (64 pt) */}
+        <View style={styles.shortcutsRow}>
+          {/* Günlük */}
+          <Pressable onPress={p.onDaily} style={({ pressed }) => [styles.shortcutCard, pressed && { opacity: 0.85 }]}>
+            <Image source={ICONS.calendar} style={styles.shortcutIcon} />
+            <Text style={styles.shortcutLabel}>{t('home.daily')}</Text>
+          </Pressable>
 
-    </ScrollView>
-  );
-}
+          {/* Görevler */}
+          <Pressable onPress={p.onMissions} style={({ pressed }) => [styles.shortcutCard, pressed && { opacity: 0.85 }]}>
+            <Wiggle on={missionReady}>
+              <Image source={ICONS.missions} style={styles.shortcutIcon} />
+            </Wiggle>
+            <Text style={styles.shortcutLabel}>{t('home.missions')}</Text>
+            {missionReady && (
+              <View style={styles.notifBadge}>
+                <Text style={styles.notifText}>!</Text>
+              </View>
+            )}
+          </Pressable>
 
-function Goal({ icon, text, art, hot }: { icon: string; text: string; art?: React.ReactNode; hot?: boolean }) {
-  return (
-    <View style={[styles.goal, hot && { backgroundColor: 'rgba(232,69,60,0.18)' }]}>
-      <Text style={styles.goalIcon}>{icon}</Text>
-      <Text style={[styles.goalText, hot && { color: '#FF8A80' }]} numberOfLines={2}>
-        {text}
-      </Text>
-      {art}
+          {/* Sandık */}
+          <Pressable onPress={p.onShop} style={({ pressed }) => [styles.shortcutCard, pressed && { opacity: 0.85 }]}>
+            <Wiggle on={true}>
+              <Image source={ICONS['chest-gold']} style={styles.shortcutIcon} />
+            </Wiggle>
+            <Text style={styles.shortcutLabel}>{t('home.chest')}</Text>
+          </Pressable>
+
+          {/* Temalar */}
+          <Pressable onPress={p.onGarage} style={({ pressed }) => [styles.shortcutCard, pressed && { opacity: 0.85 }]}>
+            <View style={styles.themesIconWrap}>
+              <View style={[styles.paletteDot, { backgroundColor: '#FF5A5F', left: 4, top: 4 }]} />
+              <View style={[styles.paletteDot, { backgroundColor: '#3A86FF', right: 4, top: 4 }]} />
+              <View style={[styles.paletteDot, { backgroundColor: '#22C27A', right: 4, bottom: 4 }]} />
+              <View style={[styles.paletteDot, { backgroundColor: '#8B5CF6', left: 4, bottom: 4 }]} />
+            </View>
+            <Text style={styles.shortcutLabel}>{t('market.tab.theme')}</Text>
+          </Pressable>
+        </View>
+
+        {/* Bilgi / ipucu rozeti */}
+        <View style={styles.tipBox}>
+          <Text style={styles.tipText}>{t('home.footerNote')}</Text>
+        </View>
+
+        {progress.level > 30 && progress.piggy >= 100 && (
+          <Pressable onPress={p.onShop} style={styles.piggy}>
+            <Text style={styles.piggyText}>🐷 {progress.piggy} 💎</Text>
+          </Pressable>
+        )}
+      </ScrollView>
     </View>
   );
 }
 
-function Tile(props: { icon: keyof typeof ICONS; label: string; value: string; dot?: boolean; alert?: boolean; onPress(): void }) {
-  return (
-    <Pressable onPress={props.onPress} style={({ pressed }) => [styles.tile, props.alert && styles.tileAlert, pressed && { transform: [{ scale: 0.96 }] }]}>
-      <Wiggle on={!!props.alert}>
-        <Image source={ICONS[props.icon]} style={styles.tileImg} />
-      </Wiggle>
-      <Text style={styles.tileValue}>{props.value}</Text>
-      <Text style={styles.tileLabel} numberOfLines={1}>
-        {props.label}
-      </Text>
-      {props.alert ? (
-        <View style={styles.alert}>
-          <Text style={styles.alertText}>!</Text>
-        </View>
-      ) : (
-        props.dot && <View style={styles.dot} />
-      )}
-    </Pressable>
-  );
-}
-
 const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingBottom: 24 },
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingTop: 10 },
-  offer: { backgroundColor: UI.gold, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 6 },
-  offerText: { color: UI.bg, fontWeight: '900', fontSize: 15 },
-  hero: { alignItems: 'center', marginTop: 4 },
+  container: { flex: 1, backgroundColor: '#DFF3FF', position: 'relative' },
+  content: { paddingBottom: 24 },
 
-  journey: { marginTop: 10, backgroundColor: UI.panel, borderRadius: 24, padding: 16, gap: 14, borderWidth: 2 },
-  mapHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  mapBadge: { width: 52, height: 52, borderRadius: 16, alignItems: 'center', justifyContent: 'center' },
-  mapIcon: { fontSize: 28 },
-  kicker: { color: UI.dim, fontSize: 13, fontWeight: '800', letterSpacing: 0.5 },
-  mapName: { color: UI.text, fontSize: 20, fontWeight: '900' },
-  chev: { color: UI.dim, fontSize: 32, fontWeight: '300' },
-
-  road: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', paddingHorizontal: 2 },
-  roadLine: { position: 'absolute', left: 20, right: 20, top: 21, height: 4, borderRadius: 2, opacity: 0.45 },
-  stop: { alignItems: 'center', width: 46 },
-  stopDot: { width: 40, height: 40, borderRadius: 20, backgroundColor: UI.bg, alignItems: 'center', justifyContent: 'center', marginTop: 2 },
-  stopHere: { width: 46, height: 46, borderRadius: 23, backgroundColor: UI.text, borderWidth: 4, marginTop: -1 },
-  stopHard: { borderWidth: 2, borderColor: UI.danger },
-  stopNum: { color: UI.dim, fontSize: 15, fontWeight: '900' },
-  stopNumHere: { color: UI.bg, fontSize: 18 },
-  stopStars: { color: UI.gold, fontSize: 10, marginTop: 3, letterSpacing: -0.5 },
-
-  goals: { gap: 8 },
-  goal: { flexDirection: 'row', alignItems: 'center', gap: 10, backgroundColor: UI.bg2, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 8, minHeight: 44 },
-  goalIcon: { fontSize: 20 },
-  goalText: { flex: 1, color: UI.text, fontSize: 15, fontWeight: '800' },
-
-  play: {
-    borderRadius: 20,
-    paddingVertical: 14,
-    alignItems: 'center',
-    shadowColor: UI.accent,
-    shadowOpacity: 0.55,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 4 },
+  // Arka plan elemanları
+  bgSky: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
+  bgGrass: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 300, backgroundColor: '#BDEBC8' },
+  bgHill: { position: 'absolute', left: -40, right: -40, bottom: 250, height: 90, borderRadius: 45, backgroundColor: '#A6E3B6' },
+  cloud1: { position: 'absolute', top: 120, left: 0 },
+  cloudShape1: { width: 130, height: 44, borderRadius: 22, backgroundColor: '#FFFFFF', opacity: 0.9 },
+  cloud2: { position: 'absolute', top: 210, left: 0 },
+  cloudShape2: { width: 90, height: 32, borderRadius: 16, backgroundColor: '#FFFFFF', opacity: 0.8 },
+  sunOuter: {
+    position: 'absolute',
+    top: 70,
+    right: 26,
+    width: 54,
+    height: 54,
+    borderRadius: 27,
+    backgroundColor: '#FFD23F',
+    borderWidth: 8,
+    borderColor: 'rgba(255,210,63,0.25)',
   },
-  playText: { color: UI.bg, fontSize: 26, fontWeight: '900' },
-  playSub: { color: 'rgba(15,27,45,0.7)', fontSize: 14, fontWeight: '800', marginTop: 0 },
+  sunInner: { flex: 1, borderRadius: 27, backgroundColor: '#FFD23F' },
 
-  tiles: { flexDirection: 'row', gap: 12, marginTop: 14 },
-  tile: { flex: 1, backgroundColor: UI.panel, borderRadius: 18, paddingVertical: 12, alignItems: 'center', borderWidth: 2, borderColor: 'transparent' },
-  tileAlert: { borderColor: UI.gold },
-  tileImg: { width: 52, height: 52 },
-  alert: { position: 'absolute', top: -8, right: -6, width: 30, height: 30, borderRadius: 15, backgroundColor: UI.danger, borderWidth: 3, borderColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center' },
-  alertText: { color: '#FFFFFF', fontSize: 18, fontWeight: '900', marginTop: -2 },
-  tileValue: { color: UI.text, fontSize: 22, fontWeight: '900', marginTop: 4 },
-  tileLabel: { color: UI.dim, fontSize: 15, fontWeight: '700', marginTop: 2 },
-  dot: { position: 'absolute', top: 8, right: 10, width: 14, height: 14, borderRadius: 7, backgroundColor: UI.danger, borderWidth: 2, borderColor: UI.panel },
-  piggy: { alignSelf: 'center', marginTop: 14, backgroundColor: UI.panel, borderRadius: 14, paddingHorizontal: 16, paddingVertical: 8 },
-  piggyText: { color: UI.gold, fontWeight: '900', fontSize: 18 },
+  // Üst çubuk
+  topBar: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 16,
+    paddingTop: 12,
+  },
+  topRight: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  offerBadge: { backgroundColor: UI.gold, borderRadius: 14, paddingHorizontal: 8, paddingVertical: 4 },
+  offerText: { fontSize: 14 },
+
+  // Başlık ve Vitrin
+  headerArea: { alignItems: 'center', marginTop: 14 },
+  showcaseWrap: { alignItems: 'center', marginTop: 6, height: 130, justifyContent: 'flex-end' },
+
+  // Kaldığın Yerden Kartı
+  journeyCard: {
+    marginHorizontal: 16,
+    marginTop: 12,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 22,
+    padding: 12,
+    shadowColor: 'rgba(31,42,68,0.10)',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 3,
+    gap: 10,
+  },
+  journeyHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  floorBadge: {
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: '#FFE7A3',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  floorBadgeText: { fontWeight: '900', color: '#C27C00', fontSize: 16 },
+  journeyInfo: { flex: 1 },
+  journeyKicker: { fontSize: 11, fontWeight: '900', color: '#6B7A99', letterSpacing: 0.5 },
+  journeyTitle: { fontSize: 17, fontWeight: '900', color: '#1F2A44', marginTop: 1 },
+  progressTrack: { height: 8, width: 80, borderRadius: 4, backgroundColor: '#E8EEF7', overflow: 'hidden' },
+  progressFill: { height: 8, borderRadius: 4, backgroundColor: '#22C27A' },
+
+  // Oyna Düğmesi
+  playBtn: {
+    position: 'relative',
+    overflow: 'hidden',
+    backgroundColor: '#FFB020',
+    borderRadius: 18,
+    paddingVertical: 12,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#D98E00',
+    shadowOffset: { width: 0, height: 5 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 4,
+  },
+  playBtnText: { color: '#FFFFFF', fontSize: 22, fontWeight: '900' },
+  shineBar: {
+    position: 'absolute',
+    top: -10,
+    bottom: -10,
+    width: 60,
+    backgroundColor: 'rgba(255,255,255,0.35)',
+  },
+
+  // 4'lü Kısayol Kartları
+  shortcutsRow: {
+    flexDirection: 'row',
+    gap: 8,
+    marginHorizontal: 16,
+    marginTop: 14,
+  },
+  shortcutCard: {
+    flex: 1,
+    height: 64,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 2,
+    shadowColor: 'rgba(31,42,68,0.08)',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 2,
+    position: 'relative',
+  },
+  shortcutIcon: { width: 34, height: 34 },
+  shortcutLabel: { fontSize: 12, fontWeight: '800', color: '#1F2A44' },
+  notifBadge: {
+    position: 'absolute',
+    top: -5,
+    right: -3,
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    backgroundColor: '#FF5A5F',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  notifText: { color: '#FFFFFF', fontSize: 12, fontWeight: '900', lineHeight: 18 },
+
+  themesIconWrap: {
+    width: 32,
+    height: 32,
+    borderRadius: 16,
+    backgroundColor: '#FFEFA8',
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  paletteDot: { position: 'absolute', width: 7, height: 7, borderRadius: 3.5 },
+
+  tipBox: {
+    marginHorizontal: 16,
+    marginTop: 12,
+    backgroundColor: 'rgba(255,255,255,0.75)',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    alignItems: 'center',
+  },
+  tipText: { fontSize: 12, fontWeight: '700', color: '#4A5876', textAlign: 'center' },
+
+  piggy: {
+    alignSelf: 'center',
+    marginTop: 12,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    shadowColor: 'rgba(31,42,68,0.08)',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 2,
+  },
+  piggyText: { color: UI.gold, fontWeight: '900', fontSize: 16 },
 });

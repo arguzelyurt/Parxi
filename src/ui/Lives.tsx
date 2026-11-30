@@ -119,16 +119,29 @@ export function LivesPanel(props: {
 }
 
 const styles = StyleSheet.create({
-  pill: { flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: UI.panel, borderRadius: 14, paddingHorizontal: 10, paddingVertical: 5 },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: UI.panel,
+    borderRadius: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    shadowColor: UI.shadow,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    elevation: 1,
+  },
   pillCompact: { paddingHorizontal: 8, paddingVertical: 3 },
   heart: { color: '#FF4D6D', fontSize: 16 },
   count: { color: UI.text, fontSize: 16, fontWeight: '900' },
   timer: { color: UI.dim, fontSize: 13, fontWeight: '700', fontVariant: ['tabular-nums'] },
   full: { color: UI.dim, fontSize: 12, fontWeight: '700' },
-  title: { color: UI.text, fontSize: 24, fontWeight: '900', textAlign: 'center' },
+  title: { color: UI.text, fontSize: 22, fontWeight: '900', textAlign: 'center' },
   hearts: { flexDirection: 'row', gap: 6, marginVertical: 10 },
   bigHeart: { fontSize: 34, color: '#FF4D6D' },
-  heartOff: { color: UI.panelHi },
+  heartOff: { color: '#CBD5E1' },
   sub: { color: UI.text, fontSize: 16, fontWeight: '800' },
   rule: { color: UI.dim, fontSize: 13, textAlign: 'center', marginTop: 4 },
 });

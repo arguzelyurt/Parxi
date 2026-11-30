@@ -163,7 +163,7 @@ export default function AccountSheet(props: {
 }
 
 const styles = StyleSheet.create({
-  title: { color: UI.text, fontSize: 24, fontWeight: '900' },
+  title: { color: UI.text, fontSize: 22, fontWeight: '900' },
   who: { color: UI.text, fontSize: 18, fontWeight: '800', marginTop: 6 },
   sub: { color: UI.dim, fontSize: 14, textAlign: 'center', marginTop: 2 },
   note: { color: UI.dim, fontSize: 11, textAlign: 'center', marginTop: 6 },
@@ -172,7 +172,7 @@ const styles = StyleSheet.create({
   providerText: { color: UI.text, fontSize: 17, fontWeight: '800' },
   input: {
     alignSelf: 'stretch',
-    backgroundColor: UI.bg,
+    backgroundColor: UI.panelHi,
     color: UI.text,
     borderRadius: 12,
     paddingHorizontal: 14,

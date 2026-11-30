@@ -48,6 +48,7 @@ _to_delete/
 
 # Claude eşitleme arşivi
 _sync.tgz
+scratch/
 _sync/
 _web.tgz
 __pycache__/
