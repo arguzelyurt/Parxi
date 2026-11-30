@@ -140,6 +140,13 @@ renk en dipte kalmışsa önce önündekileri durağa almak gerekir, ama durak s
 - [ ] Telefonda deneme ve ekonomi dengesinin ayarı (Analytics `wallet` olayları)
 - Tasarımlar: https://claude.ai/artifact/45oxcLkAQ2uAW5gZWCqs8m
 
+### Faz 6 — Açık, canlı ve ASMR (planlandı, onay bekliyor) · ayrıntı: docs/PLAN-RENKLI-ASMR.md
+- [ ] A: Açık renk sistemi (koyu tema kalkar), makul boyutlar, bütün ekranlar ve harita açık zeminde
+- [ ] B: Oyun ekranı ASMR: araç yol boyunca kayar (toz, yaylanma), yolcu zıplayarak biner (yükselen gam), "Doldu!" + konfeti, kombo; kendi ürettiğimiz sesler + titreşim; ASMR yoğunluğu ayarı
+- [ ] C: Hareketli temalar; yalnız coin / yalnız elmas / yalnız bilet / gerçek para (Özel) temalar
+- [ ] D: Kontrol, TestFlight, mağaza ekran görüntüleri
+- Tasarımlar: https://claude.ai/artifact/Numg8W7CYBhFTcf9MzTMN8
+
 ### Faz 5 — Hesap ve bulut kayıt · ayrıntı: docs/HESAP.md
 - [x] İsteğe bağlı giriş: Apple, Google, e-posta/şifre (Firebase Authentication) — kod hazır
 - [x] İlerlemenin Firestore'a kaydı, telefonlar arası eşitleme, çakışma kuralı
