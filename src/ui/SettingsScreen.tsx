@@ -4,7 +4,7 @@ import { Text } from './Text';
 import app from '../../app.json';
 import { PRIVACY_URL, SUPPORT_EMAIL } from '../config';
 import { UI } from '../game/palette';
-import { Progress, SPEEDS, speedName } from '../game/storage';
+import { ASMR_LEVELS, Progress, SPEEDS, speedName } from '../game/storage';
 import { getLang, LangSetting, t } from '../i18n';
 import { Btn, Card, kit, TabHeader, TextLink } from './kit';
 import Sheet from './Sheet';
@@ -86,6 +86,41 @@ export default function SettingsScreen({ progress, update, onShop, onRestore, pr
                 >
                   <Text style={[styles.segText, progress.lang === l && { color: '#FFFFFF' }]}>
                     {l === 'auto' ? t('settings.langAuto') : l === 'tr' ? 'Türkçe' : 'English'}
+                  </Text>
+                </Pressable>
+              ))}
+            </View>
+          </View>
+        </Card>
+
+        <Text style={kit.section}>{t('settings.soundAndFeel')}</Text>
+        <Card style={{ gap: 16 }}>
+          <Row
+            label={t('settings.sfx')}
+            value={progress.sfx}
+            onChange={(v) => update((p) => ({ ...p, sfx: v }))}
+          />
+          <Row
+            label={t('settings.ambience')}
+            value={progress.ambience}
+            onChange={(v) => update((p) => ({ ...p, ambience: v }))}
+          />
+          <Row
+            label={t('settings.haptics')}
+            value={progress.haptics}
+            onChange={(v) => update((p) => ({ ...p, haptics: v }))}
+          />
+          <View>
+            <Text style={kit.cardTitle}>{t('settings.asmr')}</Text>
+            <View style={styles.segment}>
+              {ASMR_LEVELS.map((lvl) => (
+                <Pressable
+                  key={lvl}
+                  onPress={() => update((p) => ({ ...p, asmr: lvl }))}
+                  style={[styles.segBtn, progress.asmr === lvl && styles.segOn]}
+                >
+                  <Text style={[styles.segText, progress.asmr === lvl && { color: '#FFFFFF' }]}>
+                    {t(`settings.asmr.${lvl}`)}
                   </Text>
                 </Pressable>
               ))}

@@ -83,7 +83,8 @@
         }
       ],
       "expo-localization",
-      "expo-apple-authentication"
+      "expo-apple-authentication",
+      "expo-audio"
     ],
     "locales": {
       "tr": "./locales/tr.json",

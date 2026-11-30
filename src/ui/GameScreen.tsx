@@ -2,7 +2,19 @@ import React, { createContext, useContext, useEffect, useMemo, useRef, useState 
 import { Animated, Easing, Image, Pressable, StyleSheet, View } from 'react-native';
 import { Text } from './Text';
 import { useLayout } from './layout';
-import * as Haptics from 'expo-haptics';
+import { feel } from '../game/feel';
+import {
+  ComboBadge,
+  ConfettiShower,
+  DustPuff,
+  EASE_SMOOTH,
+  FlyingPassenger,
+  FullBadge,
+  LERP,
+  NoteLabel,
+  Scenery,
+  TapRing,
+} from './game/Effects';
 import {
   addDockSlot,
   boardOne,
@@ -59,9 +71,10 @@ import { carName } from './GarageScreen';
 import { CABIN, DOCK_THICKEN, seatGrid } from '../game/cabin';
 
 const ROAD = 8; // otoparkın etrafındaki yol
-const EXIT_MS = 230; // aracın otoparktan çıkışı
-const LEAVE_MS = 420; // dolan aracın duraktan ayrılışı
+const EXIT_MS = 1200; // aracın otoparktan çıkışı ve durağa girişi (800ms + 400ms)
+const LEAVE_MS = 900; // dolan aracın duraktan ayrılışı (smoothstep y -> -90)
 const BUMP_MS = 260; // önü kapalıyken sarsılma
+const NOTE_NAMES = ['Do', 'Re', 'Mi', 'Sol', 'La', "Do'"];
 
 
 export interface MonetizationApi {
@@ -131,21 +144,12 @@ interface Props {
 /** Araç stili (marketten) + renk körlüğü: her bileşene tek tek geçmemek için */
 export const SkinCtx = createContext<{ car: CarStyle; rider: RiderSkin; colorBlind: boolean }>({ car: 'klasik', rider: 'klasik', colorBlind: false });
 
-const haptic = (kind: 'tap' | 'bump' | 'win' | 'stuck' | 'leave') => {
-  try {
-    if (kind === 'tap') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    else if (kind === 'bump') Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
-    else if (kind === 'leave') Haptics.selectionAsync();
-    else if (kind === 'win') Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-    else Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
-  } catch {}
-};
-
 interface Moving {
   v: Vehicle;
   start: number;
   next: State;
   crane: boolean;
+  targetSlot: number;
 }
 interface Leaving {
   key: string;
@@ -173,6 +177,19 @@ export default function GameScreen(props: Props) {
   const [now, setNow] = useState(Date.now());
   const [hintId, setHintId] = useState<number | null>(null);
   const [message, setMessage] = useState<string | null>(null);
+  const [tapRing, setTapRing] = useState<{ x: number; y: number; color: string; start: number } | null>(null);
+  const [noteLabel, setNoteLabel] = useState<{ text: string; x: number; y: number; start: number } | null>(null);
+  const [fullBadge, setFullBadge] = useState<{ x: number; y: number; start: number } | null>(null);
+  const [confetti, setConfetti] = useState<{ x: number; y: number; start: number; count: number } | null>(null);
+  const [comboBadge, setComboBadge] = useState<{ count: number; start: number } | null>(null);
+  const [flying, setFlying] = useState<{ id: number; fromX: number; fromY: number; toX: number; toY: number; color: number; start: number }[]>([]);
+  const [dockBounce, setDockBounce] = useState<{ slot: number; start: number } | null>(null);
+
+  const lastBoardTime = useRef(0);
+  const noteIndexRef = useRef(0);
+  const lastFilledTime = useRef(0);
+  const comboCountRef = useRef(0);
+  const warnReported = useRef(false);
   /** Can gerekiyor ama yok: can paneli; ardından yapılacak iş */
   const [needLife, setNeedLife] = useState(false);
   const [confirmExit, setConfirmExit] = useState(false);
@@ -206,9 +223,23 @@ export default function GameScreen(props: Props) {
   const cs = Math.max(20, Math.min(k > 1 ? 80 : 48, Math.floor(Math.min(availW / level.w, availH / level.h))));
   const lotW = cs * level.w;
   const lotH = cs * level.h;
+  const slotW = Math.min(80 * k, Math.floor((width - 24 - 20 - (s.dock.length - 1) * 6) / s.dock.length));
+  // Durakta araçlar dik durur (burnu yukarı): koltuklar seçilebilsin diye daha uzun çizilir
+  const dockCarLen = Math.round(Math.min(100 * k, (slotW - 8) * 1.55));
+  const slotH = dockCarLen + 26 * k;
 
   // Animasyon saati: yalnızca bir şey hareket ederken çalışır
-  const animating = !!moving || leaving.length > 0 || !!bump;
+  const animating =
+    !!moving ||
+    leaving.length > 0 ||
+    !!bump ||
+    !!tapRing ||
+    !!noteLabel ||
+    !!fullBadge ||
+    !!confetti ||
+    !!comboBadge ||
+    flying.length > 0 ||
+    !!dockBounce;
   useEffect(() => {
     if (!animating) return;
     let raf = 0;
@@ -217,6 +248,13 @@ export default function GameScreen(props: Props) {
       setNow(tNow);
       setLeaving((ls) => (ls.some((l) => tNow - l.start > LEAVE_MS) ? ls.filter((l) => tNow - l.start <= LEAVE_MS) : ls));
       setBump((b) => (b && tNow - b.start > BUMP_MS ? null : b));
+      setTapRing((r) => (r && tNow - r.start > 420 ? null : r));
+      setNoteLabel((n) => (n && tNow - n.start > 700 ? null : n));
+      setFullBadge((f) => (f && tNow - f.start > 1300 ? null : f));
+      setConfetti((c) => (c && tNow - c.start > 1100 ? null : c));
+      setComboBadge((cb) => (cb && tNow - cb.start > 1900 ? null : cb));
+      setFlying((fl) => (fl.some((f) => tNow - f.start > 450) ? fl.filter((f) => tNow - f.start <= 450) : fl));
+      setDockBounce((db) => (db && tNow - db.start > 200 ? null : db));
       raf = requestAnimationFrame(loop);
     };
     raf = requestAnimationFrame(loop);
@@ -228,6 +266,7 @@ export default function GameScreen(props: Props) {
     if (!moving) return;
     const id = setTimeout(() => {
       setS(moving.next);
+      setDockBounce({ slot: moving.targetSlot, start: Date.now() });
       setMoving(null);
       setBoarding(true);
     }, EXIT_MS);
@@ -235,7 +274,7 @@ export default function GameScreen(props: Props) {
   }, [moving]);
 
   // Yolcular tek tek biner
-  const stepMs = SPEED_MS[progress.speed];
+  const stepMs = Math.max(SPEED_MS[progress.speed], 160);
   useEffect(() => {
     if (!boarding || moving) return;
     const id = setTimeout(() => {
@@ -244,23 +283,85 @@ export default function GameScreen(props: Props) {
         const ev = evaluate(level, s);
         setS(ev);
         setBoarding(false);
-        if (ev.status === 'won') haptic('win');
-        else if (ev.status === 'stuck') haptic('stuck');
+        if (ev.status === 'won') feel('win');
+        else if (ev.status === 'stuck') feel('stuck');
         return;
       }
+
+      const tNow = Date.now();
+      if (tNow - lastBoardTime.current > 1200) {
+        noteIndexRef.current = 0;
+      }
+      const note = noteIndexRef.current;
+      noteIndexRef.current = (noteIndexRef.current + 1) % 6;
+      lastBoardTime.current = tNow;
+
+      feel('board', { note });
+
+      const targetSlot = st.slot;
+      const targetX = targetSlot * (slotW + 6) + slotW / 2;
+      const targetY = 190;
+      if (progress.asmr !== 'calm') {
+        setNoteLabel({ text: NOTE_NAMES[note], x: targetX + 18, y: targetY - 14, start: tNow });
+      }
+
+      const passengerColor = level.queue[s.qi] ?? 0;
+      setFlying((prev) => [
+        ...prev,
+        {
+          id: tNow + Math.random(),
+          fromX: 58,
+          fromY: 82,
+          toX: targetX - 10,
+          toY: targetY,
+          color: passengerColor,
+          start: tNow,
+        },
+      ]);
+
       if (st.departed) {
         const p = s.dock[st.slot]!;
-        setLeaving((ls) => [...ls, { key: `${p.v.id}`, p: { ...p, filled: capOf(p.v) }, slot: st.slot, start: Date.now() }]);
-        haptic('leave');
+        setLeaving((ls) => [...ls, { key: `${p.v.id}`, p: { ...p, filled: capOf(p.v) }, slot: st.slot, start: tNow }]);
+        feel('full');
+
+        setFullBadge({ x: targetX - 30, y: targetY - 40, start: tNow });
+        const confettiCount = progress.asmr === 'max' ? 18 : progress.asmr === 'normal' ? 10 : 0;
+        setConfetti({ x: targetX, y: targetY, start: tNow, count: confettiCount });
+
+        if (tNow - lastFilledTime.current <= 2500) {
+          comboCountRef.current += 1;
+        } else {
+          comboCountRef.current = 1;
+        }
+        lastFilledTime.current = tNow;
+
+        if (comboCountRef.current >= 3 && progress.asmr !== 'calm') {
+          feel('combo');
+          setComboBadge({ count: comboCountRef.current, start: tNow });
+        }
       }
+
       setS(st.state);
     }, stepMs);
     return () => clearTimeout(id);
-  }, [boarding, moving, s, level, stepMs]);
+  }, [boarding, moving, s, level, stepMs, progress.asmr, slotW]);
+
+  useEffect(() => {
+    const free = freeSlots(s);
+    if (free > 0 && free <= 2) {
+      if (!warnReported.current) {
+        warnReported.current = true;
+        feel('stuck');
+      }
+    } else {
+      warnReported.current = false;
+    }
+  }, [s]);
 
   /** Biniş sırasında ekrana dokununca hepsi hemen biner */
   const skipBoarding = () => {
     if (!boarding || moving) return;
+    setFlying([]);
     let cur = s;
     for (;;) {
       const st = boardOne(level, cur);
@@ -268,14 +369,15 @@ export default function GameScreen(props: Props) {
       if (st.departed) {
         const p = cur.dock[st.slot]!;
         setLeaving((ls) => [...ls, { key: `${p.v.id}`, p: { ...p, filled: capOf(p.v) }, slot: st.slot, start: Date.now() }]);
+        feel('full');
       }
       cur = st.state;
     }
     const ev = evaluate(level, cur);
     setS(ev);
     setBoarding(false);
-    if (ev.status === 'won') haptic('win');
-    else if (ev.status === 'stuck') haptic('stuck');
+    if (ev.status === 'won') feel('win');
+    else if (ev.status === 'stuck') feel('stuck');
   };
 
   // Öğretici: dokunuşun animasyonu ve binişi bitince sonraki adım
@@ -333,7 +435,7 @@ export default function GameScreen(props: Props) {
     if (busy || s.status !== 'playing') return;
     if (tutTarget !== null && v.id !== tutTarget) {
       setBump({ id: v.id, start: Date.now() });
-      haptic('bump');
+      feel('bump');
       return;
     }
     // Vinç yalnızca çıkamayan araçta harcanır; çıkabiliyorsa normal çıkış
@@ -343,21 +445,27 @@ export default function GameScreen(props: Props) {
     if (r === 'locked') {
       setBump({ id: v.id, start: Date.now() });
       setMessage(t('game.locked'));
-      haptic('bump');
+      feel('bump');
       return;
     }
     if (r === 'blocked') {
       setBump({ id: v.id, start: Date.now() });
       setMessage(t('game.blocked'));
-      haptic('bump');
+      feel('bump');
       return;
     }
     if (r === 'full') {
       setMessage(t('game.full'));
-      haptic('bump');
+      feel('bump');
       return;
     }
     if (typeof r === 'string') return;
+
+    const tNow = Date.now();
+    const tapX = ROAD + (v.x + (v.dir === 'left' || v.dir === 'right' ? lenOf(v) / 2 : 0.5)) * cs;
+    const tapY = ROAD + (v.y + (v.dir === 'up' || v.dir === 'down' ? lenOf(v) / 2 : 0.5)) * cs;
+    setTapRing({ x: tapX, y: tapY, color: COLORS[v.color] ?? '#FF4FA3', start: tNow });
+
     setHistory((h) => [...h, s]);
     setCraneMode(false);
     freeCrane.current = false;
@@ -365,8 +473,11 @@ export default function GameScreen(props: Props) {
     setMessage(null);
     if (tut === 0) tutNext.current = 1;
     if (tut === 2) tutNext.current = 3;
-    setMoving({ v, start: Date.now(), next: r, crane });
-    haptic('tap');
+
+    const targetSlot = Math.max(0, s.dock.indexOf(null));
+    setMoving({ v, start: tNow, next: r, crane, targetSlot });
+    feel('tap');
+    feel('slide');
   };
 
   const undo = () => {
@@ -515,11 +626,6 @@ export default function GameScreen(props: Props) {
   const stars = starsFor(level, s);
   const winResult = (): WinResult => ({ stars, launches: s.taps, parked: s.peak, usedHelp: usedHelp.current, ...tripStats(level) });
 
-  const slotW = Math.min(80 * k, Math.floor((width - 24 - 20 - (s.dock.length - 1) * 6) / s.dock.length));
-  // Durakta araçlar dik durur (burnu yukarı): koltuklar seçilebilsin diye daha uzun çizilir
-  const dockCarLen = Math.round(Math.min(100 * k, (slotW - 8) * 1.55));
-  const slotH = dockCarLen + 26 * k;
-
   const infoText = message ?? t('game.idle', { n: passengersLeft(level, s) });
   const vipLeft = vipPatienceLeft(level, s);
   const tutText = tut >= 0 ? t(`tut.${tut}` as Key) : null;
@@ -540,6 +646,7 @@ export default function GameScreen(props: Props) {
   return (
     <SkinCtx.Provider value={skin}>
       <Pressable style={[styles.root, { backgroundColor: theme.bg }]} onPress={skipBoarding} disabled={!boarding}>
+        <Scenery reducedMotion={false} />
         <View style={styles.header}>
           <Pressable onPress={exit} hitSlop={12} disabled={busy} style={styles.headerSide}>
             <Text style={styles.headerBtn}>{t('common.back')}</Text>
@@ -555,11 +662,16 @@ export default function GameScreen(props: Props) {
           </View>
         </View>
 
-        {/* Durak: üstte bekleyen yolcular (öndeki en solda), altta araç yerleri */}
-        <View style={[styles.dock, { backgroundColor: stopSkin.rail ?? theme.rail, borderColor: stopSkin.railEdge ?? theme.railEdge }]}>
+        {/* Durak: beyaz kart, köşe 24, üstte krem sıra alanı, altta araç yerleri */}
+        <View style={[styles.dock, { backgroundColor: '#FFFFFF', borderColor: '#EEF2F6' }]}>
           {stopSkin.band && <StopBand colors={stopSkin.band} />}
-          <View style={styles.queue}>
-            <Text style={styles.stopSign}>{stopSkin.sign}</Text>
+          <View style={[styles.queue, { backgroundColor: '#FFF2CC', marginHorizontal: -10, marginTop: -4, paddingHorizontal: 12, borderTopLeftRadius: 20, borderTopRightRadius: 20 }]}>
+            <View style={{ width: 24, height: 46, marginRight: 8, justifyContent: 'center' }}>
+              <View style={{ width: 22, height: 22, borderRadius: 6, backgroundColor: '#2F6BFF', alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 13, lineHeight: 18 }}>P</Text>
+              </View>
+              <View style={{ width: 3, height: 18, backgroundColor: '#8592AD', marginLeft: 9, marginTop: 1 }} />
+            </View>
             {queue.map((c, i) => (
               <View key={`${s.qi + i}`}>
                 <PersonView color={c} size={(i < leadRun ? (i === 0 ? 46 : 42) : 32) * k} front={i < leadRun} vip={level.vip?.qi === s.qi + i} />
@@ -573,31 +685,46 @@ export default function GameScreen(props: Props) {
             {more > 0 && <Text style={styles.more}>+{more}</Text>}
           </View>
           <View style={styles.slots}>
-            {s.dock.map((p, i) => (
-              <View key={i} style={[styles.slot, { width: slotW, height: slotH, borderColor: theme.stop }, !!p && { borderStyle: 'solid', backgroundColor: theme.board }]}>
-                {p ? (
-                  <View style={{ alignItems: 'center' }}>
-                    <DockVehicle p={p} length={dockCarLen} />
-                    <Text style={styles.seatCount}>
-                      {p.filled}/{capOf(p.v)}
-                    </Text>
-                  </View>
-                ) : (
-                  <Text style={[styles.slotP, { color: theme.stop }]}>P</Text>
-                )}
-              </View>
-            ))}
+            {s.dock.map((p, i) => {
+              const isWarning = freeSlots(s) <= 2 && freeSlots(s) > 0 && !p;
+              const isBounce = dockBounce && dockBounce.slot === i;
+              const bounceScale = isBounce ? 1 + 0.08 * Math.sin(Math.min(1, (now - dockBounce.start) / 200) * Math.PI) : 1;
+              return (
+                <View
+                  key={i}
+                  style={[
+                    styles.slot,
+                    { width: slotW, height: slotH, borderColor: isWarning ? '#FFC21A' : '#B9C7DB' },
+                    !!p && { borderStyle: 'solid', backgroundColor: theme.board, borderColor: 'transparent' },
+                  ]}
+                >
+                  {p ? (
+                    <View style={{ alignItems: 'center', transform: [{ scale: bounceScale }] }}>
+                      <DockVehicle p={p} length={dockCarLen} />
+                      <Text style={styles.seatCount}>
+                        {p.filled}/{capOf(p.v)}
+                      </Text>
+                    </View>
+                  ) : (
+                    <Text style={[styles.slotP, { color: isWarning ? '#FFC21A' : '#C9D4E5' }]}>P</Text>
+                  )}
+                </View>
+              );
+            })}
             {leaving.map((l) => {
-              const k = Math.min(1, (now - l.start) / LEAVE_MS);
+              const elapsed = now - l.start;
+              const k = Math.min(1, elapsed / LEAVE_MS);
+              const curY = 6 + (-90 - slotH - 6) * EASE_SMOOTH(k);
+              const fade = elapsed > 600 ? 1 - Math.min(1, (elapsed - 600) / 300) : 1;
               return (
                 <View
                   key={l.key}
                   pointerEvents="none"
                   style={{
                     position: 'absolute',
-                    left: l.slot * (slotW + 6) + (slotW - dockCarLen / lenOf(l.p.v) * DOCK_THICKEN[l.p.v.kind]) / 2,
-                    top: 6 - k * k * (slotH + 120),
-                    opacity: 1 - k * 0.6,
+                    left: l.slot * (slotW + 6) + (slotW - (dockCarLen / lenOf(l.p.v)) * DOCK_THICKEN[l.p.v.kind]) / 2,
+                    top: curY,
+                    opacity: fade,
                   }}
                 >
                   <DockVehicle p={l.p} length={dockCarLen} still />
@@ -627,26 +754,37 @@ export default function GameScreen(props: Props) {
           <Text style={styles.info}>{infoText}</Text>
         )}
 
-        {/* Otopark: durakla aynı genişlikte zemin, ızgara ortada */}
-        <View style={{ alignSelf: 'stretch', alignItems: 'center', backgroundColor: theme.rail, borderRadius: 20, borderWidth: 2, borderColor: theme.railEdge }}>
+        {/* Otopark: açık asfalt #CBD5E1, beyaz 3pt çerçeve, köşe 22 */}
+        <View style={{ alignSelf: 'stretch', alignItems: 'center', backgroundColor: '#CBD5E1', borderRadius: 22, borderWidth: 3, borderColor: '#FFFFFF', shadowColor: 'rgba(31,42,68,0.12)', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 1, shadowRadius: 0, elevation: 3, overflow: 'hidden' }}>
         <View style={{ width: lotW + ROAD * 2, height: lotH + ROAD * 2 }}>
-          <View style={{ position: 'absolute', left: ROAD, top: ROAD, width: lotW, height: lotH, backgroundColor: theme.board, borderRadius: 8 }}>
-            {/* Park yeri çizgileri */}
-            {Array.from({ length: level.w * level.h }, (_, i) => (
+          <View style={{ position: 'absolute', left: ROAD, top: ROAD, width: lotW, height: lotH, backgroundColor: '#CBD5E1' }}>
+            {/* Satır çizgileri */}
+            {Array.from({ length: level.h + 1 }, (_, row) => (
               <View
-                key={i}
+                key={`line-${row}`}
                 style={{
                   position: 'absolute',
-                  left: (i % level.w) * cs + cs * 0.42,
-                  top: Math.floor(i / level.w) * cs + cs * 0.42,
-                  width: cs * 0.16,
-                  height: cs * 0.16,
-                  borderRadius: cs,
-                  backgroundColor: theme.stop,
-                  opacity: 0.12,
+                  left: 0,
+                  top: row * cs,
+                  width: lotW,
+                  height: 2,
+                  backgroundColor: 'rgba(255,255,255,0.55)',
                 }}
               />
             ))}
+            {/* Ortada sarı kesik şerit */}
+            <View
+              style={{
+                position: 'absolute',
+                left: Math.round(lotW / 2) - 1,
+                top: 0,
+                width: 2,
+                height: lotH,
+                borderStyle: 'dashed',
+                borderWidth: 1,
+                borderColor: '#FFD23F',
+              }}
+            />
           </View>
           {(level.barriers ?? []).map((b) =>
             barrierUp(b, s) ? (
@@ -689,10 +827,72 @@ export default function GameScreen(props: Props) {
           {moving && (
             <View pointerEvents="none" style={StyleSheet.absoluteFill}>
               {(() => {
-                const k = Math.min(1, (now - moving.start) / EXIT_MS);
-                const dist = k * k * (Math.max(lotW, lotH) + cs * 2);
-                const [dx, dy] = moving.crane ? [0, -dist] : offset(moving.v.dir, dist);
-                return <LotVehicle v={moving.v} cs={cs} dx={dx} dy={dy} fade={1 - k} />;
+                const elapsed = now - moving.start;
+                const v = moving.v;
+                const hor = v.dir === 'left' || v.dir === 'right';
+                const n = lenOf(v);
+                const origX = ROAD + v.x * cs;
+                const origY = ROAD + v.y * cs;
+                const laneX = ROAD + (level.w / 2) * cs - (hor ? (n * cs) / 2 : cs / 2);
+                const laneY = -cs;
+
+                let curX = origX;
+                let curY = origY;
+                let scale = 1.0;
+                let shadowOffset = 3;
+
+                if (moving.crane) {
+                  const k = EASE_SMOOTH(Math.min(1, elapsed / EXIT_MS));
+                  curX = LERP(origX, laneX, k);
+                  curY = LERP(origY, laneY, k);
+                  scale = LERP(1.0, 1.35, k);
+                  shadowOffset = LERP(3, 8, k);
+                } else if (elapsed < 800) {
+                  const k = EASE_SMOOTH(elapsed / 800);
+                  curX = LERP(origX, laneX, k);
+                  curY = LERP(origY, Math.min(origY, laneY + 20), k);
+                  shadowOffset = 3;
+                } else {
+                  const k = EASE_SMOOTH((elapsed - 800) / 400);
+                  curX = laneX;
+                  curY = LERP(Math.min(origY, laneY + 20), laneY - 40, k);
+                  scale = LERP(1.0, 1.35, k);
+                  shadowOffset = LERP(3, 8, k);
+                }
+
+                const dustPuffs = [];
+                const puffCount = progress.asmr === 'max' ? 4 : progress.asmr === 'normal' ? 2 : 0;
+                for (let i = 0; i < puffCount; i++) {
+                  const pStart = moving.start + i * 140;
+                  const pElapsed = now - pStart;
+                  if (pElapsed >= 0 && pElapsed <= 600) {
+                    const pK = EASE_SMOOTH(Math.min(1, (i * 140) / 800));
+                    const px = LERP(origX, laneX, pK) + (i % 2 ? 14 : -14);
+                    const py = LERP(origY, laneY + 30, pK) + 20;
+                    dustPuffs.push(<DustPuff key={`puff-${i}`} x={px} y={py} now={now} start={pStart} />);
+                  }
+                }
+
+                return (
+                  <>
+                    {dustPuffs}
+                    <View
+                      style={{
+                        position: 'absolute',
+                        left: curX,
+                        top: curY,
+                        transform: [{ scale }],
+                        shadowColor: 'rgba(31,42,68,0.22)',
+                        shadowOffset: { width: 0, height: shadowOffset },
+                        shadowOpacity: 1,
+                        shadowRadius: 0,
+                        elevation: 4,
+                      }}
+                    >
+                      <LotVehicle v={v} cs={cs} dx={0} dy={0} />
+                    </View>
+                  </>
+                );
               })()}
             </View>
           )}
@@ -858,6 +1058,26 @@ export default function GameScreen(props: Props) {
             />
           </Overlay>
         )}
+
+        {/* ASMR Efektleri */}
+        {tapRing && <TapRing x={tapRing.x} y={tapRing.y} color={tapRing.color} now={now} start={tapRing.start} />}
+        {noteLabel && <NoteLabel text={noteLabel.text} x={noteLabel.x} y={noteLabel.y} now={now} start={noteLabel.start} />}
+        {fullBadge && <FullBadge x={fullBadge.x} y={fullBadge.y} now={now} start={fullBadge.start} />}
+        {confetti && <ConfettiShower x={confetti.x} y={confetti.y} now={now} start={confetti.start} count={confetti.count} />}
+        {comboBadge && <ComboBadge count={comboBadge.count} now={now} start={comboBadge.start} />}
+        {flying.map((f) => (
+          <FlyingPassenger
+            key={f.id}
+            fromX={f.fromX}
+            fromY={f.fromY}
+            toX={f.toX}
+            toY={f.toY}
+            color={f.color}
+            size={34 * k}
+            now={now}
+            start={f.start}
+          />
+        ))}
       </Pressable>
     </SkinCtx.Provider>
   );
@@ -889,7 +1109,19 @@ function LotVehicle(props: {
   const w = (hor ? n : 1) * cs;
   const h = (hor ? 1 : n) * cs;
   const body = (
-    <View style={{ width: w - pad * 2, height: h - pad * 2, alignItems: 'center', justifyContent: 'center' }}>
+    <View
+      style={{
+        width: w - pad * 2,
+        height: h - pad * 2,
+        alignItems: 'center',
+        justifyContent: 'center',
+        shadowColor: 'rgba(31,42,68,0.16)',
+        shadowOffset: { width: 0, height: 3 },
+        shadowOpacity: 1,
+        shadowRadius: 0,
+        elevation: 2,
+      }}
+    >
       <VehicleView v={v} length={n * cs - pad * 2} thickness={cs - pad * 2} hidden={props.hidden} highlight={props.highlight} />
       {props.lockKey !== undefined && <LockBadge color={props.lockKey} size={Math.round(cs * 0.56)} />}
     </View>

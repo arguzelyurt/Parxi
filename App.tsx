@@ -52,6 +52,8 @@ import {
 } from './src/core/monetization';
 import { UI } from './src/game/palette';
 import { themeFor } from './src/game/skins';
+import { configureFeel } from './src/game/feel';
+import { preload as preloadSounds } from './src/game/sound';
 import { Key, resolveLang, setLang, t } from './src/i18n';
 import { getLocales } from 'expo-localization';
 
@@ -127,6 +129,7 @@ export default function App() {
       if (!p) return p;
       const next = fn(p);
       saveProgress(next);
+      configureFeel({ sfx: next.sfx, haptics: next.haptics });
       // Para hareketleri ölçülür (kayıttaki yeni girdiler)
       if (next.walletLog !== p.walletLog) {
         const old = new Set(p.walletLog);
@@ -143,6 +146,8 @@ export default function App() {
       let rolled = { ...p, ads: rollDay(p.ads, todayUTC()) };
       // Geçilmiş ama ödülü alınmamış haritalar (harita sistemi gelmeden önce oynayanlar için)
       for (let i = 0; i < mapOfLevel(rolled.level).index; i++) rolled = claimMap(rolled, i);
+      preloadSounds().catch(() => {});
+      configureFeel({ sfx: rolled.sfx, haptics: rolled.haptics });
       setProgress(rolled);
       Ads.initAds(rolled.ads.removeAds).then(() => setAdsTick((t) => t + 1));
       Iap.initIap({

@@ -14,6 +14,8 @@ import { sectionOf } from '../core/maps';
 import { hasNativeModule } from '../services/native';
 
 export type Speed = 'slow' | 'normal' | 'fast';
+export type AsmrLevel = 'calm' | 'normal' | 'max';
+export const ASMR_LEVELS: AsmrLevel[] = ['calm', 'normal', 'max'];
 /** Yolcu başına biniş süresi (ms) */
 export const SPEED_MS: Record<Speed, number> = { slow: 150, normal: 95, fast: 55 };
 export const SPEEDS: Speed[] = ['slow', 'normal', 'fast'];
@@ -34,6 +36,14 @@ export interface Progress {
   boosters: Record<Booster, number>;
   /** Renk körlüğü modu: araç ve yolcularda semboller */
   colorBlind: boolean;
+  /** Ses efektleri (SFX) */
+  sfx: boolean;
+  /** Ortam sesleri */
+  ambience: boolean;
+  /** Dokunsal titreşim (Haptics) */
+  haptics: boolean;
+  /** ASMR yoğunluk düzeyi: calm, normal, max */
+  asmr: AsmrLevel;
   /** Yolcuların biniş hızı */
   speed: Speed;
   /** Arayüz dili: 'auto' = telefonun dili (Türkçe değilse İngilizce) */
@@ -120,6 +130,10 @@ export const defaultProgress = (): Progress => ({
   stars: {},
   boosters: { undo: 5, hint: 3, crane: 2, extraSlot: 1 },
   colorBlind: false,
+  sfx: true,
+  ambience: true,
+  haptics: true,
+  asmr: 'max',
   speed: 'normal',
   lang: 'auto',
   owned: [],
@@ -210,6 +224,10 @@ function parseProgress(raw: string): Progress {
   // Bildirim ışıkları eski kayıtlarda: o ana kadar açılmış her şey görülmüş sayılır
   if (!Array.isArray(saved.seenCars)) p.seenCars = CAR_MODELS.filter((m) => m.level <= Math.max(1, p.level - 1)).map((m) => m.key);
   if (typeof saved.seenMapLevel !== 'number') p.seenMapLevel = p.level;
+  if (typeof p.sfx !== 'boolean') p.sfx = true;
+  if (typeof p.ambience !== 'boolean') p.ambience = true;
+  if (typeof p.haptics !== 'boolean') p.haptics = true;
+  if (!['calm', 'normal', 'max'].includes(p.asmr)) p.asmr = 'max';
   if (!(p.speed in SPEED_MS)) p.speed = 'normal';
   if (!['auto', 'tr', 'en'].includes(p.lang)) p.lang = 'auto';
   p.ads = { ...initialAdState(todayUTC()), ...saved.ads, firstSession: !saved.ads };
