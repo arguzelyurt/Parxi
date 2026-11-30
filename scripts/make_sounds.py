@@ -91,11 +91,11 @@ def make_noise(duration, gain=0.2, center_f=1200):
     return filtered * gain
 
 
-def save_wav(filename, samples):
-    # Normalize to -3 dBFS
+def save_wav(filename, samples, target_dbfs=-3.0):
     peak = np.max(np.abs(samples))
     if peak > 1e-6:
-        samples = samples * (PEAK_TARGET / peak)
+        target_amp = 10 ** (target_dbfs / 20.0)
+        samples = samples * (target_amp / peak)
     int16_samples = np.clip(samples * 32767.0, -32768, 32767).astype(np.int16)
 
     os.makedirs(os.path.dirname(filename), exist_ok=True)
@@ -104,7 +104,7 @@ def save_wav(filename, samples):
         wf.setsampwidth(2)
         wf.setframerate(SAMPLE_RATE)
         wf.writeframes(int16_samples.tobytes())
-    print(f"  ✓ {os.path.basename(filename)} ({len(int16_samples)/SAMPLE_RATE:.3f} s, {len(int16_samples)*2} bayt)")
+    print(f"  ✓ {os.path.basename(filename)} ({len(int16_samples)/SAMPLE_RATE:.3f} s, {len(int16_samples)*2} bayt, {target_dbfs} dBFS)")
 
 
 def mix(events, total_duration):
@@ -182,6 +182,82 @@ def main():
         coin_events.append((i * 0.06, t))
     coin_sig = mix(coin_events, 0.36)
     save_wav(os.path.join(base_dir, 'coin.wav'), coin_sig)
+
+    # -------------------------------------------------------------
+    # Tema Ortam Sesleri (Ambience) - 4 s döngülenebilir, -24 dBFS
+    # -------------------------------------------------------------
+    sounds_root = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'assets', 'sounds')
+    DUR = 4.0
+    N = int(SAMPLE_RATE * DUR)
+    t_axis = np.linspace(0, DUR, N, endpoint=False)
+
+    def loop_env(samples):
+        """Döngünün başında ve sonunda 50 ms yumuşak geçiş."""
+        fade = int(SAMPLE_RATE * 0.05)
+        w = np.ones(len(samples))
+        w[:fade] = np.linspace(0, 1, fade)
+        w[-fade:] = np.linspace(1, 0, fade)
+        return samples * w
+
+    # A. sky/ambience.wav (kuş çok kısık + hafif esinti)
+    wind_raw = np.random.uniform(-0.5, 0.5, N)
+    wind_f = bandpass_filter(wind_raw, 500, q=1.0) * 0.15
+    bird1 = make_tone(2800, 0.08, 'sine', 0.12, f2=3400)
+    bird2 = make_tone(3400, 0.06, 'sine', 0.10, f2=3100)
+    sky_events = [(0, wind_f), (1.1, bird1), (1.22, bird2), (2.8, bird1)]
+    sky_amb = loop_env(mix(sky_events, DUR))
+    save_wav(os.path.join(sounds_root, 'sky', 'ambience.wav'), sky_amb, target_dbfs=-24.0)
+
+    # B. spring/ambience.wav (kuş + rüzgâr)
+    breeze = bandpass_filter(np.random.uniform(-0.5, 0.5, N), 700, q=1.2) * 0.2
+    sp_bird1 = make_tone(2400, 0.12, 'sine', 0.15, f2=3200)
+    sp_bird2 = make_tone(3200, 0.10, 'sine', 0.12, f2=2600)
+    spring_events = [(0, breeze), (0.7, sp_bird1), (0.86, sp_bird2), (2.2, sp_bird1), (3.1, sp_bird2)]
+    spring_amb = loop_env(mix(spring_events, DUR))
+    save_wav(os.path.join(sounds_root, 'spring', 'ambience.wav'), spring_amb, target_dbfs=-24.0)
+
+    # C. beach/ambience.wav (dalga)
+    wave_mod = (np.sin(2 * np.pi * 0.25 * t_axis) + 1.0) * 0.5  # 4 s'de 1 tam dalga yükseliş-inişi
+    wave_noise = bandpass_filter(np.random.uniform(-0.8, 0.8, N), 350, q=0.8) * wave_mod * 0.4
+    gull = make_tone(1800, 0.22, 'sine', 0.08, f2=1400)
+    beach_events = [(0, wave_noise), (1.5, gull)]
+    beach_amb = loop_env(mix(beach_events, DUR))
+    save_wav(os.path.join(sounds_root, 'beach', 'ambience.wav'), beach_amb, target_dbfs=-24.0)
+
+    # D. snow/ambience.wav (rüzgâr + çan)
+    cold_wind = bandpass_filter(np.random.uniform(-0.6, 0.6, N), 450, q=1.5) * 0.2
+    chime1 = make_tone(1760, 0.45, 'sine', 0.12)
+    chime2 = make_tone(2349, 0.50, 'sine', 0.10)
+    chime3 = make_tone(2793, 0.40, 'sine', 0.08)
+    snow_events = [(0, cold_wind), (0.5, chime1), (1.8, chime2), (3.0, chime3)]
+    snow_amb = loop_env(mix(snow_events, DUR))
+    save_wav(os.path.join(sounds_root, 'snow', 'ambience.wav'), snow_amb, target_dbfs=-24.0)
+
+    # E. neon/ambience.wav (lo-fi ritim)
+    kick = make_tone(85, 0.18, 'sine', 0.35, f2=45)
+    chord = make_tone(440, 0.6, 'sine', 0.08) + make_tone(554, 0.6, 'sine', 0.06) + make_tone(659, 0.6, 'sine', 0.06)
+    neon_events = [
+        (0.0, kick), (1.0, kick), (2.0, kick), (3.0, kick),
+        (0.2, chord), (2.2, chord)
+    ]
+    neon_amb = loop_env(mix(neon_events, DUR))
+    save_wav(os.path.join(sounds_root, 'neon', 'ambience.wav'), neon_amb, target_dbfs=-24.0)
+
+    # F. forest/ambience.wav (kuş + dere)
+    stream_noise = bandpass_filter(np.random.uniform(-0.6, 0.6, N), 900, q=0.9) * 0.25
+    forest_bird = make_tone(2200, 0.10, 'sine', 0.12, f2=2900)
+    forest_events = [(0, stream_noise), (1.0, forest_bird), (2.6, forest_bird)]
+    forest_amb = loop_env(mix(forest_events, DUR))
+    save_wav(os.path.join(sounds_root, 'forest', 'ambience.wav'), forest_amb, target_dbfs=-24.0)
+
+    # G. funfair/ambience.wav (müzik kutusu)
+    mb_notes = [523, 659, 784, 1047, 784, 659]  # C E G C G E
+    mb_events = []
+    for i, f in enumerate(mb_notes):
+        t = make_tone(f, 0.45, 'sine', 0.15)
+        mb_events.append((i * 0.6, t))
+    mb_amb = loop_env(mix(mb_events, DUR))
+    save_wav(os.path.join(sounds_root, 'funfair', 'ambience.wav'), mb_amb, target_dbfs=-24.0)
 
     print("Bütün sesler başarıyla üretildi!")
 

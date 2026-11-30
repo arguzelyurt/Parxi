@@ -33,6 +33,13 @@ const SOUND_ASSETS: Record<string, number> = {
   stuck: require('../../assets/sounds/sky/stuck.wav'),
   win: require('../../assets/sounds/sky/win.wav'),
   coin: require('../../assets/sounds/sky/coin.wav'),
+  ambience_sky: require('../../assets/sounds/sky/ambience.wav'),
+  ambience_spring: require('../../assets/sounds/spring/ambience.wav'),
+  ambience_beach: require('../../assets/sounds/beach/ambience.wav'),
+  ambience_snow: require('../../assets/sounds/snow/ambience.wav'),
+  ambience_neon: require('../../assets/sounds/neon/ambience.wav'),
+  ambience_forest: require('../../assets/sounds/forest/ambience.wav'),
+  ambience_funfair: require('../../assets/sounds/funfair/ambience.wav'),
 };
 
 type AudioPlayerInstance = {
@@ -40,6 +47,7 @@ type AudioPlayerInstance = {
   pause: () => void;
   seekTo: (seconds: number) => Promise<void>;
   volume: number;
+  loop?: boolean;
   playing: boolean;
 };
 
@@ -48,7 +56,10 @@ const pools = new Map<string, AudioPlayerInstance[]>();
 const poolIndices = new Map<string, number>();
 
 let enabled = true;
+let ambienceEnabled = true;
 let isPreloaded = false;
+let currentAmbiencePlayer: AudioPlayerInstance | null = null;
+let ambienceTimeout: any = null;
 
 export async function preload(): Promise<void> {
   if (isPreloaded) return;
@@ -88,6 +99,59 @@ export function setEnabled(val: boolean): void {
 
 export function isSoundEnabled(): boolean {
   return enabled;
+}
+
+export function setAmbienceEnabled(val: boolean): void {
+  ambienceEnabled = val;
+  if (!val) {
+    stopAmbience();
+  }
+}
+
+export function isAmbienceEnabled(): boolean {
+  return ambienceEnabled;
+}
+
+export function stopAmbience(): void {
+  if (ambienceTimeout) {
+    clearTimeout(ambienceTimeout);
+    ambienceTimeout = null;
+  }
+  if (currentAmbiencePlayer) {
+    try {
+      currentAmbiencePlayer.pause();
+    } catch {}
+    currentAmbiencePlayer = null;
+  }
+}
+
+export function playAmbience(themeKey: string, durationSec?: number): void {
+  if (!ambienceEnabled || !enabled) return;
+  const rawKey = themeKey.startsWith('theme:') ? themeKey.replace('theme:', '') : themeKey;
+  const key = `ambience_${rawKey}`;
+  const list = pools.get(key) ?? pools.get('ambience_sky');
+  if (!list || list.length === 0) {
+    if (!isPreloaded) {
+      preload().then(() => playAmbience(themeKey, durationSec)).catch(() => {});
+    }
+    return;
+  }
+
+  stopAmbience();
+
+  const player = list[0];
+  try {
+    player.volume = 0.35;
+    player.loop = true;
+    player.seekTo(0).then(() => player.play()).catch(() => player.play());
+    currentAmbiencePlayer = player;
+
+    if (typeof durationSec === 'number' && durationSec > 0) {
+      ambienceTimeout = setTimeout(() => {
+        stopAmbience();
+      }, durationSec * 1000);
+    }
+  } catch {}
 }
 
 export function play(event: SoundEvent, opts?: PlayOpts): void {

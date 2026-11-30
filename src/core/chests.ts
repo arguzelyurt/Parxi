@@ -36,7 +36,7 @@ const between = (r: () => number, [a, b]: [number, number]) => a + Math.floor(r(
 export const DUPLICATE_GEMS = 15;
 
 function pickItem(owned: string[], weights: Record<Rarity, number>, r: () => number): MarketItem | null {
-  const pool = MARKET.filter((m) => m.kind !== 'booster' && !m.free && !owned.includes(m.id));
+  const pool = MARKET.filter((m) => m.kind !== 'booster' && !m.free && !m.hidden && !m.onlyWith && !owned.includes(m.id));
   const has = (x: Rarity) => pool.some((m) => m.rarity === x);
   const total = RARITIES.reduce((s, x) => s + (has(x) ? weights[x] : 0), 0);
   if (!total) return null;

@@ -48,6 +48,11 @@ export function applyPurchase(p: Progress, productId: string, purchaseId: string
       next = earn(next, { gems: p.piggy }, why, now);
       next.piggy = 0;
       break;
+    case 'themeLunapark':
+      if (!next.owned.includes('theme:lunapark')) {
+        next.owned = [...next.owned, 'theme:lunapark'];
+      }
+      break;
   }
   return next;
 }
@@ -57,6 +62,7 @@ export function restoreNonConsumable(p: Progress, productId: string): Progress {
   const key = productKeyById(productId);
   if (key === 'removeAds') return { ...p, ads: { ...p.ads, removeAds: true } };
   if (key === 'supporter') return { ...p, ads: { ...p.ads, removeAds: true }, skipRewarded: true };
+  if (key === 'themeLunapark') return { ...p, owned: p.owned.includes('theme:lunapark') ? p.owned : [...p.owned, 'theme:lunapark'] };
   return p;
 }
 

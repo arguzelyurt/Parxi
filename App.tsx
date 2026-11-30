@@ -84,7 +84,7 @@ import DailyScreen from './src/ui/DailyScreen';
 import SettingsScreen from './src/ui/SettingsScreen';
 import TabBar, { Tab } from './src/ui/TabBar';
 import { MAX_W } from './src/ui/layout';
-import { buyItem, buyItemWithGems, BuyResult, claimGift, equipItem, MARKET_VERSION, Wallet } from './src/core/market';
+import { buyItem, buyItemWithGems, buyItemWithTickets, BuyResult, claimGift, equipItem, itemById, MARKET_VERSION, Wallet } from './src/core/market';
 import { canPlay } from './src/core/lives';
 import { differs, mergeSaves } from './src/core/cloud';
 import { ECONOMY as ECO } from './src/core/monetization';
@@ -421,6 +421,7 @@ export default function App() {
   const walletOf = (p: Progress): Wallet => ({
     coins: p.coins,
     gems: p.gems,
+    tickets: p.tickets,
     boosters: p.boosters,
     owned: p.owned,
     cosmetics: p.cosmetics,
@@ -447,7 +448,16 @@ export default function App() {
   const marketBuy = useCallback(
     (id: string, gems?: boolean): BuyResult =>
       act((p) => {
-        const r = gems ? buyItemWithGems(walletOf(p), id) : buyItem(walletOf(p), id, todayUTC());
+        const item = itemById(id);
+        const w = walletOf(p);
+        let r: BuyResult;
+        if (item?.onlyWith === 'tickets') {
+          r = buyItemWithTickets(w, id);
+        } else if (gems || item?.onlyWith === 'gems') {
+          r = buyItemWithGems(w, id);
+        } else {
+          r = buyItem(w, id, todayUTC());
+        }
         return { p: r.ok ? { ...p, ...r.wallet } : p, out: r };
       }) ?? { ok: false, reason: 'unknown' },
     [act],

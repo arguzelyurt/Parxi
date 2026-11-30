@@ -160,6 +160,7 @@ export const PRODUCTS = {
   gems500: { id: 'parxi.gems_500', type: 'consumable', usd: 4.99 },
   gems1200: { id: 'parxi.gems_1200', type: 'consumable', usd: 9.99 },
   gems2800: { id: 'parxi.gems_2800', type: 'consumable', usd: 19.99 },
+  themeLunapark: { id: 'parxi.theme_lunapark', type: 'non-consumable', usd: 2.99 },
 } as const;
 
 /** Artık satılmayan eski ürünler: yarım kalmış satın alma gelirse yine işlenir */

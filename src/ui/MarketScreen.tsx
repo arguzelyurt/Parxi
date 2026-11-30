@@ -43,10 +43,12 @@ import { Btn, Money3, TabHeader } from './kit';
 import Sheet from './Sheet';
 import { ChestsPage, GemsPage, PriceTag } from './MarketExtras';
 import type { Reward } from '../core/chests';
-import { ChestKind, gemPriceFor } from '../core/prices';
+import { ChestKind, gemPriceFor, THEME_PRICES } from '../core/prices';
 import { PRODUCTS } from '../core/monetization';
 import { ICONS } from './icons';
 import { Image } from 'react-native';
+import Decor from './game/Decor';
+import { playAmbience } from '../game/sound';
 
 export type MarketPage = 'chests' | 'gems';
 interface Props {
@@ -178,6 +180,16 @@ export default function MarketScreen(props: Props) {
               shields={props.shields}
               onIap={props.onIap}
               onGem={props.onGem}
+            />
+          ) : cat === 'theme' ? (
+            <ThemesView
+              wallet={wallet}
+              onBuy={buy}
+              onEquip={props.onEquip}
+              onIap={props.onIap}
+              onOpenShop={props.onOpenShop}
+              onOpenGems={() => setCat('gems')}
+              onOpenChests={() => setCat('chests')}
             />
           ) : (
             <CategoryView kind={cat} wallet={wallet} today={today} onBuy={buy} onEquip={props.onEquip} />
@@ -359,11 +371,232 @@ function MysterySheet({ wallet, onOpen }: { wallet: Wallet; onOpen(): void }) {
   );
 }
 
+// ---------- Temalar ekranı: 2 sütunlu hareketli kartlar ve filtreler ----------
+
+type ThemeFilter = 'all' | 'coins' | 'gems' | 'tickets' | 'special';
+
+function ThemesView(p: {
+  wallet: Wallet;
+  onBuy(m: MarketItem, gems?: boolean): void;
+  onEquip(id: string): void;
+  onIap(key: keyof typeof PRODUCTS): void;
+  onOpenShop(): void;
+  onOpenGems(): void;
+  onOpenChests(): void;
+}) {
+  const { wallet } = p;
+  const [filter, setFilter] = useState<ThemeFilter>('all');
+  const { width, tablet } = useLayout();
+
+  const allThemes = useMemo(() => {
+    return itemsOf('theme').filter((m) => !m.hidden || ownsItem(wallet, m));
+  }, [wallet.owned]);
+
+  const filtered = useMemo(() => {
+    switch (filter) {
+      case 'coins':
+        return allThemes.filter((m) => m.onlyWith === 'coins');
+      case 'gems':
+        return allThemes.filter((m) => m.onlyWith === 'gems');
+      case 'tickets':
+        return allThemes.filter((m) => m.onlyWith === 'tickets');
+      case 'special':
+        return allThemes.filter((m) => m.onlyWith === 'iap');
+      default:
+        return allThemes;
+    }
+  }, [allThemes, filter]);
+
+  const cols = tablet ? 3 : 2;
+  const cardW = Math.floor((width - 48 - 12 * (cols - 1)) / cols);
+
+  const FILTERS: { id: ThemeFilter; label: string; activeColor: string }[] = [
+    { id: 'all', label: t('theme.filter.all'), activeColor: '#1A1D26' },
+    { id: 'coins', label: t('theme.filter.coins'), activeColor: '#FF9F1C' },
+    { id: 'gems', label: t('theme.filter.gems'), activeColor: '#3A86FF' },
+    { id: 'tickets', label: t('theme.filter.tickets'), activeColor: '#2EC4B6' },
+    { id: 'special', label: t('theme.filter.special'), activeColor: '#E63946' },
+  ];
+
+  return (
+    <ScrollView contentContainerStyle={styles.themeRoot}>
+      {/* Filtre Hapları */}
+      <View style={styles.themeFilterRow}>
+        {FILTERS.map((f) => {
+          const on = filter === f.id;
+          return (
+            <Pressable
+              key={f.id}
+              onPress={() => setFilter(f.id)}
+              style={[
+                styles.themeFilterPill,
+                on
+                  ? { backgroundColor: f.activeColor, borderColor: f.activeColor }
+                  : { borderColor: '#E2E8F0', backgroundColor: '#FFFFFF' },
+              ]}
+            >
+              <Text
+                style={[
+                  styles.themeFilterText,
+                  on ? { color: '#FFFFFF', fontWeight: '900' } : { color: f.id === 'all' ? '#1A1D26' : f.activeColor },
+                ]}
+              >
+                {f.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {/* 2 Sütunlu Kartlar */}
+      <View style={styles.themeGrid}>
+        {filtered.map((item) => {
+          const th = themeFor(item.id);
+          const k = keyOf(item.id);
+          const owned = ownsItem(wallet, item);
+          const equipped = isEquipped(wallet, item);
+          const price = THEME_PRICES[item.id] ?? item.price;
+
+          const descKey = `theme.desc.${k}` as Key;
+          const descText = t(descKey);
+
+          return (
+            <Pressable
+              key={item.id}
+              onPress={() => {
+                playAmbience(item.id, 2);
+                track({ name: 'item_preview', item: item.id });
+              }}
+              style={[
+                styles.themeCard,
+                { width: cardW },
+                equipped && { borderColor: UI.accent, borderWidth: 2 },
+              ]}
+            >
+              {/* Üst Hareketli Önizleme */}
+              <View style={[styles.themePreviewContainer, { backgroundColor: th.sky }]}>
+                <Decor decor={th.decor} mini />
+                {item.isNew && !owned && (
+                  <View style={styles.themeNewBadge}>
+                    <Text style={styles.themeNewBadgeText}>{t('market.new')}</Text>
+                  </View>
+                )}
+                {item.rarity === 'legend' && (
+                  <View style={[styles.themeNewBadge, { backgroundColor: '#B04CFF' }]}>
+                    <Text style={styles.themeNewBadgeText}>{t('garage.tier.legend')}</Text>
+                  </View>
+                )}
+              </View>
+
+              {/* Alt Bilgi */}
+              <View style={styles.themeCardBody}>
+                <View style={styles.themeTitleRow}>
+                  <Text style={styles.themeTitle} numberOfLines={1}>
+                    {itemName(item)}
+                  </Text>
+                  {item.onlyWith === 'coins' && (
+                    <View style={[styles.currencyBadge, { borderColor: '#FF9F1C' }]}>
+                      <Text style={[styles.currencyBadgeText, { color: '#FF9F1C' }]}>{t('theme.badge.coins')}</Text>
+                    </View>
+                  )}
+                  {item.onlyWith === 'gems' && (
+                    <View style={[styles.currencyBadge, { borderColor: '#3A86FF' }]}>
+                      <Text style={[styles.currencyBadgeText, { color: '#3A86FF' }]}>{t('theme.badge.gems')}</Text>
+                    </View>
+                  )}
+                  {item.onlyWith === 'tickets' && (
+                    <View style={[styles.currencyBadge, { borderColor: '#2EC4B6' }]}>
+                      <Text style={[styles.currencyBadgeText, { color: '#2EC4B6' }]}>{t('theme.badge.tickets')}</Text>
+                    </View>
+                  )}
+                  {item.onlyWith === 'iap' && (
+                    <View style={[styles.currencyBadge, { borderColor: '#E63946' }]}>
+                      <Text style={[styles.currencyBadgeText, { color: '#E63946' }]}>{t('theme.badge.special')}</Text>
+                    </View>
+                  )}
+                </View>
+
+                {descText && descText !== descKey ? (
+                  <Text style={styles.themeDesc} numberOfLines={1}>
+                    {descText}
+                  </Text>
+                ) : null}
+
+                {/* Eylem Düğmesi */}
+                <View style={{ marginTop: 8 }}>
+                  {equipped ? (
+                    <View style={[styles.themeBtn, { backgroundColor: '#E2E8F0' }]}>
+                      <Text style={[styles.themeBtnText, { color: UI.accent }]}>✓ {t('market.using')}</Text>
+                    </View>
+                  ) : owned ? (
+                    <Pressable onPress={() => p.onEquip(item.id)} style={[styles.themeBtn, { backgroundColor: UI.accent }]}>
+                      <Text style={[styles.themeBtnText, { color: '#FFFFFF' }]}>{t('market.use')}</Text>
+                    </Pressable>
+                  ) : item.onlyWith === 'coins' ? (
+                    <Pressable
+                      onPress={() => {
+                        if (wallet.coins < price) p.onOpenShop();
+                        else p.onBuy(item);
+                      }}
+                      style={[styles.themeBtn, { backgroundColor: '#FF9F1C' }]}
+                    >
+                      <Image source={ICONS.coin} style={{ width: 16, height: 16, marginRight: 5 }} />
+                      <Text style={[styles.themeBtnText, { color: '#FFFFFF' }]}>{num(price)}</Text>
+                    </Pressable>
+                  ) : item.onlyWith === 'gems' ? (
+                    <Pressable
+                      onPress={() => {
+                        if (wallet.gems < price) p.onOpenGems();
+                        else p.onBuy(item, true);
+                      }}
+                      style={[styles.themeBtn, { backgroundColor: '#3A86FF' }]}
+                    >
+                      <Image source={ICONS.gem} style={{ width: 16, height: 16, marginRight: 5 }} />
+                      <Text style={[styles.themeBtnText, { color: '#FFFFFF' }]}>{num(price)}</Text>
+                    </Pressable>
+                  ) : item.onlyWith === 'tickets' ? (
+                    <Pressable
+                      onPress={() => {
+                        if ((wallet.tickets ?? 0) < price) p.onOpenChests();
+                        else p.onBuy(item);
+                      }}
+                      style={[styles.themeBtn, { backgroundColor: '#2EC4B6' }]}
+                    >
+                      <Image source={ICONS.ticket} style={{ width: 16, height: 16, marginRight: 5 }} />
+                      <Text style={[styles.themeBtnText, { color: '#FFFFFF' }]}>{num(price)}</Text>
+                    </Pressable>
+                  ) : item.onlyWith === 'iap' ? (
+                    <Pressable
+                      onPress={() => p.onIap('themeLunapark')}
+                      style={[styles.themeBtn, { backgroundColor: '#E63946' }]}
+                    >
+                      <Text style={[styles.themeBtnText, { color: '#FFFFFF', fontWeight: '900' }]}>[₺ FİYAT]</Text>
+                    </Pressable>
+                  ) : item.free ? (
+                    <Pressable onPress={() => p.onEquip(item.id)} style={[styles.themeBtn, { backgroundColor: UI.accent }]}>
+                      <Text style={[styles.themeBtnText, { color: '#FFFFFF' }]}>{t('market.use')}</Text>
+                    </Pressable>
+                  ) : null}
+                </View>
+              </View>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {/* Alt Bilgi Kartı */}
+      <View style={styles.themeFooterCard}>
+        <Text style={styles.themeFooterText}>{t('theme.footer')}</Text>
+      </View>
+    </ScrollView>
+  );
+}
+
 // ---------- Kategori ekranı: önizleme + ızgara ----------
 
 function CategoryView(p: { kind: ItemKind; wallet: Wallet; today: string; onBuy(m: MarketItem, gems?: boolean): void; onEquip(id: string): void }) {
   const { kind, wallet, today } = p;
-  const items = itemsOf(kind);
+  const items = itemsOf(kind).filter((m) => !m.hidden || ownsItem(wallet, m));
   const { width, tablet } = useLayout();
   const startId = items.find((m) => isEquipped(wallet, m))?.id ?? items.find((m) => !ownsItem(wallet, m))?.id ?? items[0].id;
   const [sel, setSel] = useState(startId);
@@ -703,4 +936,24 @@ const styles = StyleSheet.create({
 
   miniRail: { borderRadius: 10, borderWidth: 2, padding: 6 },
   miniBoard: { flex: 1, borderRadius: 4, flexDirection: 'row', flexWrap: 'wrap', gap: 3, padding: 4 },
+
+  themeRoot: { paddingHorizontal: 24, paddingBottom: 32, gap: 14 },
+  themeFilterRow: { flexDirection: 'row', gap: 8, justifyContent: 'center', marginTop: 4 },
+  themeFilterPill: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16, borderWidth: 1.5 },
+  themeFilterText: { fontSize: 13, fontWeight: '700' },
+  themeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
+  themeCard: { backgroundColor: '#FFFFFF', borderRadius: 20, overflow: 'hidden', borderWidth: 1, borderColor: '#E2E8F0', shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 6, shadowOffset: { width: 0, height: 3 } },
+  themePreviewContainer: { height: 96, position: 'relative', overflow: 'hidden' },
+  themeNewBadge: { position: 'absolute', top: 6, left: 6, backgroundColor: UI.accent, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 6, zIndex: 3 },
+  themeNewBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '900' },
+  themeCardBody: { padding: 10 },
+  themeTitleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 4 },
+  themeTitle: { fontSize: 14, fontWeight: '900', color: UI.text, flex: 1 },
+  currencyBadge: { borderWidth: 1, borderRadius: 6, paddingHorizontal: 4, paddingVertical: 1 },
+  currencyBadgeText: { fontSize: 8, fontWeight: '900' },
+  themeDesc: { fontSize: 10.5, color: UI.dim, fontWeight: '600', marginTop: 2 },
+  themeBtn: { height: 34, borderRadius: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'center' },
+  themeBtnText: { fontSize: 13, fontWeight: '800' },
+  themeFooterCard: { backgroundColor: '#F1F5F9', borderRadius: 16, padding: 14, marginTop: 8 },
+  themeFooterText: { color: UI.dim, fontSize: 12, lineHeight: 18, fontWeight: '600' },
 });

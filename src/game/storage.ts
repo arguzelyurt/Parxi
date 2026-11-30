@@ -216,6 +216,9 @@ function parseProgress(raw: string): Progress {
   p.boosters = { ...d.boosters, ...saved.boosters };
   p.daily = { ...d.daily, ...saved.daily };
   p.cosmetics = { ...d.cosmetics, ...saved.cosmetics };
+  if (p.cosmetics.theme === 'theme:gece') {
+    p.cosmetics.theme = 'theme:gokyuzu';
+  }
   if (!Array.isArray(p.seenIntro)) p.seenIntro = [];
   if (!Array.isArray(p.mapsClaimed)) p.mapsClaimed = [];
   if (!Array.isArray(p.setsClaimed)) p.setsClaimed = [];

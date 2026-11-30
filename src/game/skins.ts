@@ -2,32 +2,245 @@
 
 import { UI } from './palette';
 
+export type DecorKind = 'clouds' | 'waves' | 'petals' | 'snow' | 'neon' | 'leaves' | 'funfair';
+
 export interface Theme {
-  bg: string;
-  /** Otopark zemini */
+  sky: string;
+  ground: string;
+  /** Otopark tahtası (her zaman açık ve okunaklı) */
   board: string;
-  /** Yol ve durak zemini */
+  boardLine: string;
+  lane: string;
+  stop: string;
+  queue: string;
+  panel: string;
+  /** Hareketli süs türü */
+  decor: DecorKind;
+  /** Ortam sesi anahtarı */
+  ambience: string;
+  /** Kutlama efekti türü */
+  celebrate: string;
+  /** Geriye dönük uyumluluk */
+  bg: string;
   rail: string;
   railEdge: string;
-  /** Yol çizgileri ve durak işaretleri */
-  stop: string;
-  panel: string;
 }
 
 export const THEMES: Record<string, Theme> = {
-  'theme:gece': { bg: UI.bg, board: '#CBD5E1', rail: UI.rail, railEdge: UI.railEdge, stop: '#3A86FF', panel: UI.panel },
-  'theme:okyanus': { bg: '#0B1A28', board: '#071320', rail: '#14405A', railEdge: '#2A7BA0', stop: '#3FA3C8', panel: '#123049' },
-  'theme:orman': { bg: '#0E1A13', board: '#08120C', rail: '#25432D', railEdge: '#4C8458', stop: '#6FB07C', panel: '#25432D' },
-  'theme:gunbatimi': { bg: '#22111B', board: '#170A12', rail: '#5A2A3C', railEdge: '#C0684E', stop: '#F2A65A', panel: '#3A1B2A' },
-  'theme:neon': { bg: '#08070F', board: '#040309', rail: '#1C1238', railEdge: '#B04CFF', stop: '#3DF5FF', panel: '#18112E' },
-  'theme:kar': { bg: '#0F1C2B', board: '#16283C', rail: '#2C4A66', railEdge: '#CFE8FF', stop: '#E6F4FF', panel: '#1C3248' },
-  'theme:col': { bg: '#221A10', board: '#2B2014', rail: '#5A4325', railEdge: '#E0B56A', stop: '#F2C98A', panel: '#3A2C18' },
-  'theme:sahil': { bg: '#0C2230', board: '#0A2A36', rail: '#1F5A6B', railEdge: '#F2D29B', stop: '#7FE3F0', panel: '#14404F' },
-  'theme:uzay': { bg: '#05040C', board: '#0B0A1A', rail: '#1B1840', railEdge: '#7A6CFF', stop: '#C7BFFF', panel: '#141233' },
-  'theme:sehir': { bg: '#0B0F1A', board: '#121826', rail: '#242C40', railEdge: '#FFB020', stop: '#FFD166', panel: '#242C40' },
+  // Yeni Temalar
+  'theme:gokyuzu': {
+    sky: '#DFF3FF',
+    ground: '#BDEBC8',
+    board: '#CBD5E1',
+    boardLine: '#94A3B8',
+    lane: '#E2E8F0',
+    stop: '#3A86FF',
+    queue: '#FFFFFF',
+    panel: '#FFFFFF',
+    decor: 'clouds',
+    ambience: 'sky',
+    celebrate: 'confetti',
+    bg: '#DFF3FF',
+    rail: '#CBD5E1',
+    railEdge: '#3A86FF',
+  },
+  'theme:bahar': {
+    sky: '#FDEBF3',
+    ground: '#CDEFC0',
+    board: '#E2E8F0',
+    boardLine: '#CBD5E1',
+    lane: '#FFF0F5',
+    stop: '#FF69B4',
+    queue: '#FFFFFF',
+    panel: '#FFFFFF',
+    decor: 'petals',
+    ambience: 'spring',
+    celebrate: 'confetti',
+    bg: '#FDEBF3',
+    rail: '#E2E8F0',
+    railEdge: '#FF69B4',
+  },
+  'theme:sahil': {
+    sky: '#CFF1FF',
+    ground: '#FBE7B5',
+    board: '#DCE4EE',
+    boardLine: '#94A3B8',
+    lane: '#EBF8FF',
+    stop: '#00B4D8',
+    queue: '#FFFFFF',
+    panel: '#FFFFFF',
+    decor: 'waves',
+    ambience: 'beach',
+    celebrate: 'confetti',
+    bg: '#CFF1FF',
+    rail: '#DCE4EE',
+    railEdge: '#00B4D8',
+  },
+  'theme:kar': {
+    sky: '#E6F0FA',
+    ground: '#F7FAFD',
+    board: '#D5DEE9',
+    boardLine: '#94A3B8',
+    lane: '#EDF2F7',
+    stop: '#4A90E2',
+    queue: '#FFFFFF',
+    panel: '#FFFFFF',
+    decor: 'snow',
+    ambience: 'snow',
+    celebrate: 'yildiz',
+    bg: '#E6F0FA',
+    rail: '#D5DEE9',
+    railEdge: '#4A90E2',
+  },
+  'theme:neon': {
+    sky: '#2B2350',
+    ground: '#3B2F6B',
+    board: '#D9DEF0',
+    boardLine: '#8B5CF6',
+    lane: '#2D1B4E',
+    stop: '#3DF5FF',
+    queue: '#3B2F6B',
+    panel: '#3B2F6B',
+    decor: 'neon',
+    ambience: 'neon',
+    celebrate: 'havai',
+    bg: '#2B2350',
+    rail: '#D9DEF0',
+    railEdge: '#3DF5FF',
+  },
+  'theme:orman': {
+    sky: '#DDF5E6',
+    ground: '#A9DDB6',
+    board: '#D3DDE6',
+    boardLine: '#64748B',
+    lane: '#E8F5E9',
+    stop: '#2E7D32',
+    queue: '#FFFFFF',
+    panel: '#FFFFFF',
+    decor: 'leaves',
+    ambience: 'forest',
+    celebrate: 'balon',
+    bg: '#DDF5E6',
+    rail: '#D3DDE6',
+    railEdge: '#2E7D32',
+  },
+  'theme:lunapark': {
+    sky: '#FFE9D6',
+    ground: '#FFD0E2',
+    board: '#E5E7F0',
+    boardLine: '#A855F7',
+    lane: '#FFF5F5',
+    stop: '#FF3366',
+    queue: '#FFFFFF',
+    panel: '#FFFFFF',
+    decor: 'funfair',
+    ambience: 'funfair',
+    celebrate: 'havai',
+    bg: '#FFE9D6',
+    rail: '#E5E7F0',
+    railEdge: '#FF3366',
+  },
+
+  // Eski Temalar (Açık palet ve en yakın görünüme eşlenmiş)
+  'theme:gece': {
+    sky: '#DFF3FF',
+    ground: '#BDEBC8',
+    board: '#CBD5E1',
+    boardLine: '#94A3B8',
+    lane: '#E2E8F0',
+    stop: '#3A86FF',
+    queue: '#FFFFFF',
+    panel: '#FFFFFF',
+    decor: 'clouds',
+    ambience: 'sky',
+    celebrate: 'confetti',
+    bg: '#DFF3FF',
+    rail: '#CBD5E1',
+    railEdge: '#3A86FF',
+  },
+  'theme:okyanus': {
+    sky: '#CFF1FF',
+    ground: '#FBE7B5',
+    board: '#DCE4EE',
+    boardLine: '#94A3B8',
+    lane: '#EBF8FF',
+    stop: '#00B4D8',
+    queue: '#FFFFFF',
+    panel: '#FFFFFF',
+    decor: 'waves',
+    ambience: 'beach',
+    celebrate: 'confetti',
+    bg: '#CFF1FF',
+    rail: '#DCE4EE',
+    railEdge: '#00B4D8',
+  },
+  'theme:gunbatimi': {
+    sky: '#FFE8D6',
+    ground: '#FFD6BA',
+    board: '#E2E8F0',
+    boardLine: '#CBD5E1',
+    lane: '#FFF0F5',
+    stop: '#FF69B4',
+    queue: '#FFFFFF',
+    panel: '#FFFFFF',
+    decor: 'petals',
+    ambience: 'spring',
+    celebrate: 'confetti',
+    bg: '#FFE8D6',
+    rail: '#E2E8F0',
+    railEdge: '#FF69B4',
+  },
+  'theme:col': {
+    sky: '#CFF1FF',
+    ground: '#FBE7B5',
+    board: '#DCE4EE',
+    boardLine: '#94A3B8',
+    lane: '#EBF8FF',
+    stop: '#00B4D8',
+    queue: '#FFFFFF',
+    panel: '#FFFFFF',
+    decor: 'waves',
+    ambience: 'beach',
+    celebrate: 'confetti',
+    bg: '#CFF1FF',
+    rail: '#DCE4EE',
+    railEdge: '#00B4D8',
+  },
+  'theme:uzay': {
+    sky: '#2B2350',
+    ground: '#3B2F6B',
+    board: '#D9DEF0',
+    boardLine: '#8B5CF6',
+    lane: '#2D1B4E',
+    stop: '#3DF5FF',
+    queue: '#3B2F6B',
+    panel: '#3B2F6B',
+    decor: 'neon',
+    ambience: 'neon',
+    celebrate: 'havai',
+    bg: '#2B2350',
+    rail: '#D9DEF0',
+    railEdge: '#3DF5FF',
+  },
+  'theme:sehir': {
+    sky: '#DFF3FF',
+    ground: '#BDEBC8',
+    board: '#CBD5E1',
+    boardLine: '#94A3B8',
+    lane: '#E2E8F0',
+    stop: '#3A86FF',
+    queue: '#FFFFFF',
+    panel: '#FFFFFF',
+    decor: 'clouds',
+    ambience: 'sky',
+    celebrate: 'confetti',
+    bg: '#DFF3FF',
+    rail: '#CBD5E1',
+    railEdge: '#3A86FF',
+  },
 };
 
-export const themeFor = (id: string): Theme => THEMES[id] ?? THEMES['theme:gece'];
+export const themeFor = (id: string): Theme => THEMES[id] ?? THEMES['theme:gokyuzu'];
 
 /** Araç stili/kaplaması: assets/vehicles/{tür}-{stil}-{renk}.png */
 export type CarStyle = string;

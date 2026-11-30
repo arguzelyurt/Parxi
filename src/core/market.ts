@@ -6,7 +6,7 @@
 import { Booster } from './monetization';
 import { Key, t } from '../i18n';
 import { hashSeed, mulberry32 } from './rng';
-import { GEM_REWARD, gemPriceFor } from './prices';
+import { GEM_REWARD, gemPriceFor, THEME_PRICES } from './prices';
 
 /** car = otoparktaki araç stili/kaplaması, garage = garaja giren özel araba */
 export type ItemKind = 'booster' | 'car' | 'rider' | 'theme' | 'stop' | 'fx' | 'garage';
@@ -32,6 +32,12 @@ export interface MarketItem {
   best?: boolean;
   /** "Yeni" rozeti */
   isNew?: boolean;
+  /** Yalnızca belirli bir para birimiyle alınabilir */
+  onlyWith?: 'coins' | 'gems' | 'tickets' | 'iap';
+  /** IAP ürün kimliği */
+  iapId?: string;
+  /** Satışta gizli (yalnız sahip olan kullanabilir) */
+  hidden?: boolean;
 }
 
 const B = (id: string, price: number, extra: Partial<MarketItem>): MarketItem => ({ id, kind: 'booster', price, rarity: 'common', ...extra });
@@ -81,17 +87,22 @@ export const MARKET: MarketItem[] = [
   C('rider', 'astronot', 3500, 'epic', NEW),
   C('rider', 'uzayli', 6500, 'legend', NEW),
 
-  // Temalar (otopark zemini, yol, arka plan)
-  C('theme', 'gece', 0, 'common', FREE),
-  C('theme', 'okyanus', 600, 'common'),
-  C('theme', 'orman', 800, 'common'),
-  C('theme', 'gunbatimi', 1000, 'rare'),
-  C('theme', 'kar', 1200, 'rare', NEW),
-  C('theme', 'col', 1400, 'rare', NEW),
-  C('theme', 'neon', 1500, 'rare'),
-  C('theme', 'sahil', 2000, 'rare', NEW),
-  C('theme', 'uzay', 3000, 'epic', NEW),
-  C('theme', 'sehir', 3500, 'epic', NEW),
+  // Canlı Temalar (otopark zemini, yol, arka plan)
+  C('theme', 'gokyuzu', 0, 'common', FREE),
+  C('theme', 'bahar', 800, 'common', { onlyWith: 'coins' }),
+  C('theme', 'sahil', 1200, 'rare', { onlyWith: 'coins' }),
+  C('theme', 'kar', 80, 'rare', { onlyWith: 'gems' }),
+  C('theme', 'neon', 150, 'epic', { onlyWith: 'gems' }),
+  C('theme', 'orman', 6, 'rare', { onlyWith: 'tickets' }),
+  C('theme', 'lunapark', 0, 'legend', { onlyWith: 'iap', iapId: 'parxi.theme_lunapark' }),
+
+  // Eski temalar (satışta gizli, eski sahipler kullanabilir)
+  C('theme', 'gece', 0, 'common', { hidden: true }),
+  C('theme', 'okyanus', 600, 'common', { hidden: true }),
+  C('theme', 'gunbatimi', 1000, 'rare', { hidden: true }),
+  C('theme', 'col', 1400, 'rare', { hidden: true }),
+  C('theme', 'uzay', 3000, 'epic', { hidden: true }),
+  C('theme', 'sehir', 3500, 'epic', { hidden: true }),
 
   // Duraklar
   C('stop', 'klasik', 0, 'common', FREE),
@@ -128,7 +139,7 @@ export const keyOf = (id: string): string => id.split(':')[1] ?? '';
 
 export type Cosmetics = Record<CosmeticKind, string>;
 export const DEFAULT_COSMETICS: Cosmetics = {
-  theme: 'theme:gece',
+  theme: 'theme:gokyuzu',
   car: 'car:klasik',
   rider: 'rider:klasik',
   stop: 'stop:klasik',
@@ -149,6 +160,7 @@ export const SET_BONUS: Record<Exclude<ItemKind, 'booster'>, number> = {
 export interface Wallet {
   coins: number;
   gems: number;
+  tickets?: number;
   boosters: Record<Booster, number>;
   owned: string[];
   cosmetics: Cosmetics;
@@ -161,9 +173,9 @@ const isCosmetic = (k: ItemKind): k is CosmeticKind => (COSMETIC_KINDS as string
 
 export const isEquipped = (w: Wallet, item: MarketItem): boolean => isCosmetic(item.kind) && w.cosmetics[item.kind] === item.id;
 
-/** Kategoride sahip olunan / toplam */
+/** Kategoride sahip olunan / toplam (gizli eski temalar ve IAP teması sayıma girmez) */
 export function collectionCount(w: Pick<Wallet, 'owned'>, kind: ItemKind): { owned: number; total: number } {
-  const all = itemsOf(kind);
+  const all = itemsOf(kind).filter((m) => !m.hidden && m.onlyWith !== 'iap');
   return { owned: all.filter((m) => ownsItem(w, m)).length, total: all.length };
 }
 
@@ -185,7 +197,7 @@ const roundPrice = (p: number) => Math.max(10, Math.round(p / 10) * 10);
  */
 export function dailyDeals(dayKey: string, _w?: Pick<Wallet, 'owned'>): Deal[] {
   const rnd = mulberry32(hashSeed(`deals:${dayKey}`));
-  const pool = MARKET.filter((m) => m.kind !== 'booster' && !m.free);
+  const pool = MARKET.filter((m) => m.kind !== 'booster' && !m.free && !m.hidden && !m.onlyWith);
   const packs = MARKET.filter((m) => m.kind === 'booster');
   const picked: MarketItem[] = [];
   const take = (list: MarketItem[]) => {
@@ -197,7 +209,10 @@ export function dailyDeals(dayKey: string, _w?: Pick<Wallet, 'owned'>): Deal[] {
   take(packs);
   while (picked.length < 3) take(packs);
   const pcts = [...DEAL_DISCOUNTS].sort(() => rnd() - 0.5);
-  return picked.map((item, i) => ({ item, pct: pcts[i], price: roundPrice((item.price * (100 - pcts[i])) / 100) }));
+  return picked.map((item, i) => {
+    const base = THEME_PRICES[item.id] ?? item.price;
+    return { item, pct: pcts[i], price: roundPrice((base * (100 - pcts[i])) / 100) };
+  });
 }
 
 /** Gece yarısına (UTC, oyunun günü) kalan süre */
@@ -209,14 +224,15 @@ export function msToNextDay(now: number): number {
 /** Ürünün bugünkü fiyatı (fırsattaysa indirimli) */
 export function priceFor(w: Pick<Wallet, 'owned'>, item: MarketItem, dayKey: string): number {
   const d = dailyDeals(dayKey, w).find((x) => x.item.id === item.id);
-  return d ? d.price : item.price;
+  const base = THEME_PRICES[item.id] ?? item.price;
+  return d ? d.price : base;
 }
 
 // ---------- Satın alma ----------
 
 export type BuyResult =
   | { ok: true; wallet: Wallet; setBonus: number }
-  | { ok: false; reason: 'coins' | 'gems' | 'owned' | 'unknown' };
+  | { ok: false; reason: 'coins' | 'gems' | 'tickets' | 'currency' | 'owned' | 'unknown' };
 
 function addBoosters(b: Record<Booster, number>, add: Record<Booster, number>) {
   (Object.keys(add) as Booster[]).forEach((k) => (b[k] += add[k]));
@@ -243,8 +259,9 @@ function grant(w: Wallet, item: MarketItem): Wallet {
 export function buyItem(w: Wallet, id: string, dayKey?: string): BuyResult {
   const item = itemById(id);
   if (!item) return { ok: false, reason: 'unknown' };
+  if (item.onlyWith && item.onlyWith !== 'coins') return { ok: false, reason: 'currency' };
   if (item.kind !== 'booster' && ownsItem(w, item)) return { ok: false, reason: 'owned' };
-  const price = dayKey ? priceFor(w, item, dayKey) : item.price;
+  const price = dayKey ? priceFor(w, item, dayKey) : (THEME_PRICES[item.id] ?? item.price);
   if (w.coins < price) return { ok: false, reason: 'coins' };
   let next: Wallet = { ...w, coins: w.coins - price, boosters: { ...w.boosters } };
   if (item.kind === 'booster') {
@@ -257,15 +274,30 @@ export function buyItem(w: Wallet, id: string, dayKey?: string): BuyResult {
   return { ok: true, wallet: s.wallet, setBonus: s.bonus };
 }
 
-/** Destansı / efsane kozmetik ve özel garaj arabası elmasla da alınabilir. */
+/** Destansı / efsane kozmetik, özel garaj arabası veya elmas temaları elmasla alınabilir. */
 export function buyItemWithGems(w: Wallet, id: string): BuyResult {
   const item = itemById(id);
   if (!item) return { ok: false, reason: 'unknown' };
-  const price = gemPriceFor(item);
+  if (item.onlyWith && item.onlyWith !== 'gems') return { ok: false, reason: 'currency' };
+  const price = item.onlyWith === 'gems' ? (THEME_PRICES[item.id] ?? item.price) : gemPriceFor(item);
   if (price === null) return { ok: false, reason: 'unknown' };
   if (ownsItem(w, item)) return { ok: false, reason: 'owned' };
   if (w.gems < price) return { ok: false, reason: 'gems' };
   const next = grant({ ...w, gems: w.gems - price }, item);
+  const s = withSetBonus(next, item.kind);
+  return { ok: true, wallet: s.wallet, setBonus: s.bonus };
+}
+
+/** Yalnız `onlyWith === 'tickets'` öğeler için biletle satın alma. */
+export function buyItemWithTickets(w: Wallet, id: string): BuyResult {
+  const item = itemById(id);
+  if (!item) return { ok: false, reason: 'unknown' };
+  if (item.onlyWith !== 'tickets') return { ok: false, reason: 'currency' };
+  if (ownsItem(w, item)) return { ok: false, reason: 'owned' };
+  const price = THEME_PRICES[item.id] ?? item.price;
+  const tickets = w.tickets ?? 0;
+  if (tickets < price) return { ok: false, reason: 'tickets' };
+  const next = grant({ ...w, tickets: tickets - price }, item);
   const s = withSetBonus(next, item.kind);
   return { ok: true, wallet: s.wallet, setBonus: s.bonus };
 }
@@ -283,7 +315,8 @@ export const MYSTERY_PRICE = 1500;
 /** Ekranda yazan olasılıklar (nadirliğe göre ağırlık); o nadirlikte ürün kalmadıysa diğerlerine paylaşılır */
 export const MYSTERY_WEIGHTS: Record<Rarity, number> = { common: 55, rare: 30, epic: 12, legend: 3 };
 
-export const mysteryPool = (w: Pick<Wallet, 'owned'>): MarketItem[] => MARKET.filter((m) => m.kind !== 'booster' && !ownsItem(w, m));
+export const mysteryPool = (w: Pick<Wallet, 'owned'>): MarketItem[] =>
+  MARKET.filter((m) => m.kind !== 'booster' && !m.hidden && !m.onlyWith && !ownsItem(w, m));
 
 /** Şu anki olasılıklar (yüzde, toplam 100) */
 export function mysteryOdds(w: Pick<Wallet, 'owned'>): Record<Rarity, number> {

@@ -78,6 +78,15 @@ export function gemPriceFor(item: { kind: string; price: number; rarity: Rarity 
 /** Elmas kumbarası: her seviyede 1 elmas, 300'de dolar (satın alınca kırılır) */
 export const GEM_PIGGY = { perLevel: 1, cap: 300, unlockLevel: 30 } as const;
 
+/** Tema fiyatları (Remote Config ile ayarlanabilir) */
+export const THEME_PRICES: Record<string, number> = {
+  'theme:bahar': 800,
+  'theme:sahil': 1200,
+  'theme:kar': 80,
+  'theme:neon': 150,
+  'theme:orman': 6,
+};
+
 /**
  * Uzaktan fiyat ayarının güvenli aralıkları (Remote Config anahtarı → [en az, en çok]).
  * Uzaktan gelen değer bu aralığa sıkıştırılır; aralık dışı ya da bozuk değer yok sayılır.
@@ -91,9 +100,18 @@ export const PRICE_BOUNDS = {
   price_bronze: [250, 800],
   price_silver: [1, 4],
   price_gold: [3, 8],
+  price_theme_bahar: [400, 1600],
+  price_theme_sahil: [600, 2400],
+  price_theme_kar: [40, 160],
+  price_theme_neon: [80, 300],
+  price_theme_orman: [3, 15],
 } as const satisfies Record<string, readonly [number, number]>;
 
-const DEFAULTS = { gem: { ...GEM_COST }, chest: { bronze: 400, silver: 2, gold: 5 } };
+const DEFAULTS = {
+  gem: { ...GEM_COST },
+  chest: { bronze: 400, silver: 2, gold: 5 },
+  themes: { ...THEME_PRICES },
+};
 
 /** Remote Config değerlerini fiyatlara uygula (sınırlar içinde); hiç değer yoksa varsayılanlar */
 export function applyPriceConfig(remote: Record<string, unknown>): void {
@@ -110,4 +128,9 @@ export function applyPriceConfig(remote: Record<string, unknown>): void {
   CHEST_COST.bronze = { coins: pick('price_bronze', DEFAULTS.chest.bronze) };
   CHEST_COST.silver = { tickets: pick('price_silver', DEFAULTS.chest.silver) };
   CHEST_COST.gold = { tickets: pick('price_gold', DEFAULTS.chest.gold) };
+  THEME_PRICES['theme:bahar'] = pick('price_theme_bahar', DEFAULTS.themes['theme:bahar']);
+  THEME_PRICES['theme:sahil'] = pick('price_theme_sahil', DEFAULTS.themes['theme:sahil']);
+  THEME_PRICES['theme:kar'] = pick('price_theme_kar', DEFAULTS.themes['theme:kar']);
+  THEME_PRICES['theme:neon'] = pick('price_theme_neon', DEFAULTS.themes['theme:neon']);
+  THEME_PRICES['theme:orman'] = pick('price_theme_orman', DEFAULTS.themes['theme:orman']);
 }

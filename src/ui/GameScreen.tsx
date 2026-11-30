@@ -12,9 +12,10 @@ import {
   FullBadge,
   LERP,
   NoteLabel,
-  Scenery,
   TapRing,
 } from './game/Effects';
+import Decor from './game/Decor';
+import { playAmbience, stopAmbience } from '../game/sound';
 import {
   addDockSlot,
   boardOne,
@@ -227,6 +228,17 @@ export default function GameScreen(props: Props) {
   // Durakta araçlar dik durur (burnu yukarı): koltuklar seçilebilsin diye daha uzun çizilir
   const dockCarLen = Math.round(Math.min(100 * k, (slotW - 8) * 1.55));
   const slotH = dockCarLen + 26 * k;
+
+  useEffect(() => {
+    if (progress.ambience && progress.sfx) {
+      playAmbience(theme.ambience ?? 'sky');
+    } else {
+      stopAmbience();
+    }
+    return () => {
+      stopAmbience();
+    };
+  }, [progress.ambience, progress.sfx, theme.ambience]);
 
   // Animasyon saati: yalnızca bir şey hareket ederken çalışır
   const animating =
@@ -645,8 +657,8 @@ export default function GameScreen(props: Props) {
 
   return (
     <SkinCtx.Provider value={skin}>
-      <Pressable style={[styles.root, { backgroundColor: theme.bg }]} onPress={skipBoarding} disabled={!boarding}>
-        <Scenery reducedMotion={false} />
+      <Pressable style={[styles.root, { backgroundColor: theme.sky ?? theme.bg }]} onPress={skipBoarding} disabled={!boarding}>
+        <Decor decor={theme.decor ?? 'clouds'} calm={progress.asmr === 'calm'} />
         <View style={styles.header}>
           <Pressable onPress={exit} hitSlop={12} disabled={busy} style={styles.headerSide}>
             <Text style={styles.headerBtn}>{t('common.back')}</Text>
