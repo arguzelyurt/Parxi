@@ -8,6 +8,7 @@
     "userInterfaceStyle": "light",
     "backgroundColor": "#DFF3FF",
     "ios": {
+      "buildNumber": "8",
       "supportsTablet": true,
       "requireFullScreen": true,
       "bundleIdentifier": "com.parxi.game",
