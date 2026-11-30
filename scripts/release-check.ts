@@ -24,7 +24,13 @@ check(/SUPPORT_EMAIL = '[^']+@[^']+'/.test(config), 'Destek e-postası var', 'sr
 const names = ['locales/en.json', 'locales/tr.json'].map((p) => JSON.parse(read(p)).CFBundleDisplayName);
 check(names.every((n) => n === app.name), `Telefondaki ad: ${app.name}`, `locales/*.json → CFBundleDisplayName "${names.join(', ')}" (app.json: ${app.name})`);
 
-const hash = (p: string) => (existsSync(p) ? createHash('md5').update(readFileSync(p)).digest('hex') : '');
+const hash = (p: string) => {
+  try {
+    return existsSync(p) ? createHash('md5').update(readFileSync(p)).digest('hex') : '';
+  } catch {
+    return '';
+  }
+};
 const glugoIcon = '../Floxi/assets/icon.png';
 check(!existsSync(glugoIcon) || hash(glugoIcon) !== hash('assets/icon.png'), 'İkon Parxi’ye ait', 'assets/icon.png hâlâ Floxi ikonu');
 

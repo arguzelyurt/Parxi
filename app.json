@@ -84,7 +84,8 @@
       ],
       "expo-localization",
       "expo-apple-authentication",
-      "expo-audio"
+      "expo-audio",
+      "expo-asset"
     ],
     "locales": {
       "tr": "./locales/tr.json",

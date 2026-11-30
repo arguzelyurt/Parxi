@@ -81,6 +81,7 @@ Plays offline. No account needed.
 | parxi.starter_pack | Starter pack | 300 gems + 2,000 coins + 3 parking tickets + boosters |
 | parxi.piggy_bank | Gem piggy bank | All gems saved in your piggy bank (up to 300) |
 | parxi.gems_80 … gems_2800 | 80 / 500 / 1,200 / 2,800 gems | |
+| parxi.theme_lunapark | Funfair Theme | Animated ferris wheel, music box audio and special effects (non-consumable) |
 
 ---
 
@@ -170,6 +171,7 @@ ADİL REKLAM SÖZÜ
 | parxi.gems_500 | Tüketilen | 500 elmas | 4,99 | |
 | parxi.gems_1200 | Tüketilen | 1.200 elmas | 9,99 | |
 | parxi.gems_2800 | Tüketilen | 2.800 elmas | 19,99 | |
+| parxi.theme_lunapark | Tüketilmeyen | Lunapark Teması | 2,99 | Hareketli dönme dolap, müzik kutusu ortam sesi ve kutlama efektleri |
 
 **Kaldırılanlar:** `parxi.rescue` ve `parxi.coins_*` artık satılmaz. App Store Connect'te açıldılarsa "satıştan kaldır" yapılır; yarım kalmış bir satın alma gelirse uygulama yine işler (eski içerik). Coin ve bilet doğrudan satılmaz: coin elmas takasıyla (10 elmas = 500 coin), bilet oynayarak kazanılır.
 
@@ -201,3 +203,25 @@ Bunlar uygulamanın kodundan çıkarıldı (Floxi ile aynı veri akışı). Gön
 - **Aktarımda şifreleme:** Evet
 - **Silme isteği:** Evet, e-posta ile (gizlilik politikasında yazıyor)
 - **Zorunlu mu:** Reklam ve analiz verisi zorunlu değil; AB'de izin formuyla, iOS'ta takip izniyle kontrol edilir
+
+---
+
+## TestFlight ve Yayın Derlemesi
+
+TestFlight üretim derlemesini başlatmak için (derlemeyi kullanıcı kendisi başlatır):
+
+```bash
+npx eas-cli@latest build -p ios --profile production --auto-submit
+```
+
+## Ekran Görüntüsü Listesi (Faz 6 Açık ve Canlı Tasarım)
+
+Açık tema ve ASMR dönüşümü sonrası çekilecek 6 ana ekran görüntüsü:
+
+1. **Ana Sayfa:** Açık gökyüzü, süzülen vitrin arabası, zıplayan Parxi logosu ve kısayol kartları.
+2. **Oyun Ekranı (Canlı ASMR):** Açık tahta, binen yolcu arkı, nota etiketleri, "Doldu!" rozeti ve canlı tema süslemeleri.
+3. **Katlı Otopark (Harita):** Açık zemin, rampa ve açık kat kartları.
+4. **Temalar Galerisi:** 2 sütunlu kartlar, hareketli mini süsler ve para türü etiketleri (Yalnız Coin / Elmas / Bilet / Özel).
+5. **Piksel & Çizim Garaj:** Vitrin podyumu, açılan özel arabalar ve detay kartı.
+6. **Sandıklar ve Şans Çarkı:** Renkli ödüller, bilet ve sandık animasyonları.
+

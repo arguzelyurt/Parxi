@@ -1,6 +1,6 @@
 # Parxi — Açık, canlı ve ASMR planı (Faz 6)
 
-Durum: **plan hazır, geliştirme için onay bekleniyor** (onaydan önce koda dokunulmaz).
+Durum: **uygulandı** (Faz 6 Aşama A, B, C, D tamamlandı).
 Görsel sunum (planın tasarım kaynağı; uygulama bundan sapmaz): https://claude.ai/artifact/Numg8W7CYBhFTcf9MzTMN8
 - Ana sayfa, Ses ve his haritası (dinlenebilir), Hareketli temalar, Lunapark önizleme, Harita, Renk ve boyut sistemi
 - **Oyun ekranı: "Planlanan, canlı ve sesli"** (onaylanan hâl; yanında "Şimdi" ekran görüntüsü)
