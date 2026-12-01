@@ -15,21 +15,21 @@ export const COLORS = [
 /** Renk körlüğü modu için (Faz 3) */
 export const SYMBOLS = ['●', '▲', '■', '◆', '★', '✚', '⬟', '♥', '○', '▼'];
 
-// Açık renk sistemi ve makul boyutlar (Faz 6 Aşama A)
+// Açık pastel renk sistemi: göz yormayan, uzun süreli oynamaya uygun yumuşak tonlar
 export const UI = {
-  bg: '#DFF3FF', // Gökyüzü, ana zemin
-  bg2: '#F4F7FB', // ikincil zemin
-  panel: '#FFFFFF', // kart
-  panelHi: '#EEF4FB', // seçili / basılı kart
-  rail: '#CBD5E1', // ray, ayraç
-  railEdge: '#B9C7DB', //
-  text: '#1F2A44', // Mürekkep
-  dim: '#5B6785', // ikincil metin (beyaz üzerinde ≥ 4.5:1)
-  accent: '#3A86FF', // Okyanus
-  gold: '#FFB020', // Güneş, ana düğme
-  danger: '#FF5A5F', // Mercan
-  secret: '#8B5CF6', // Üzüm
-  mint: '#22C27A', // Nane
-  grass: '#BDEBC8', // çimen
-  shadow: 'rgba(31,42,68,0.12)', // "basılabilir" alt gölge (0 3–5px 0)
+  bg: '#EBF5FB', // Yumuşak pastel gökyüzü, ana zemin
+  bg2: '#F5F8FC', // İkincil pastel zemin
+  panel: '#FFFFFF', // Kart
+  panelHi: '#EDF3FA', // Seçili / basılı kart
+  rail: '#DCE4EE', // Pastel asfalt / ray
+  railEdge: '#C8D5E6', // Pastel kenarlık
+  text: '#24314C', // Yumuşak koyu mürekkep
+  dim: '#63718E', // İkincil metin (beyaz üzerinde ≥ 4.5:1)
+  accent: '#4A90E2', // Yumuşak okyanus mavisi
+  gold: '#F5A623', // Sıcak pastel güneş
+  danger: '#EE6C6C', // Pastel mercan
+  secret: '#9B72F2', // Pastel lavanta
+  mint: '#36C485', // Pastel nane
+  grass: '#CBEAD2', // Pastel çimen
+  shadow: 'rgba(36,49,76,0.10)', // Yumuşak kart gölgesi
 };

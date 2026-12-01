@@ -72,8 +72,8 @@ import { carName } from './GarageScreen';
 import { CABIN, DOCK_THICKEN, seatGrid } from '../game/cabin';
 
 const ROAD = 8; // otoparkın etrafındaki yol
-const EXIT_MS = 1200; // aracın otoparktan çıkışı ve durağa girişi (800ms + 400ms)
-const LEAVE_MS = 900; // dolan aracın duraktan ayrılışı (smoothstep y -> -90)
+const EXIT_MS = 480; // aracın otoparktan çıkışı ve durağa girişi (hızlı ve akıcı)
+const LEAVE_MS = 700; // dolan aracın duraktan ayrılışı (smoothstep y -> -90)
 const BUMP_MS = 260; // önü kapalıyken sarsılma
 const NOTE_NAMES = ['Do', 'Re', 'Mi', 'Sol', 'La', "Do'"];
 
@@ -217,17 +217,18 @@ export default function GameScreen(props: Props) {
     track({ name: 'level_start', level: trackId, hard: !!level.hard });
   }, [level, trackId]);
 
-  // Yerleşim: otopark ekranın kalan yüksekliğine sığar
+  // Yerleşim: durak, otopark, güçlendiriciler ve alt banner alanı her ekrana sığar
   const availW = width - 24 - 4 - ROAD * 2;
-  // Otopark ekranın alt kısmına sığar; durak ve yolcular üstte büyük kalsın
-  const availH = height * 0.46 - ROAD * 2;
-  const cs = Math.max(20, Math.min(k > 1 ? 80 : 48, Math.floor(Math.min(availW / level.w, availH / level.h))));
+  const bannerH = 52 * k;
+  const slotW = Math.min(68 * k, Math.floor((width - 24 - 20 - (s.dock.length - 1) * 6) / s.dock.length));
+  // Durakta araçlar dik durur (burnu yukarı): koltuklar net seçilsin ama güçlendiricilere yer kalsın
+  const dockCarLen = Math.round(Math.min(64 * k, (slotW - 6) * 1.15));
+  const slotH = dockCarLen + 18 * k;
+  const reservedH = (46 + 130 + 26 + (props.newCar ? 56 : 0) + 64 + bannerH) * k;
+  const availH = Math.max(168, Math.min(height * 0.42, height - reservedH - ROAD * 2));
+  const cs = Math.max(20, Math.min(k > 1 ? 74 : 44, Math.floor(Math.min(availW / level.w, availH / level.h))));
   const lotW = cs * level.w;
   const lotH = cs * level.h;
-  const slotW = Math.min(80 * k, Math.floor((width - 24 - 20 - (s.dock.length - 1) * 6) / s.dock.length));
-  // Durakta araçlar dik durur (burnu yukarı): koltuklar seçilebilsin diye daha uzun çizilir
-  const dockCarLen = Math.round(Math.min(100 * k, (slotW - 8) * 1.55));
-  const slotH = dockCarLen + 26 * k;
 
   useEffect(() => {
     if (progress.ambience && progress.sfx) {
@@ -686,7 +687,7 @@ export default function GameScreen(props: Props) {
             </View>
             {queue.map((c, i) => (
               <View key={`${s.qi + i}`}>
-                <PersonView color={c} size={(i < leadRun ? (i === 0 ? 46 : 42) : 32) * k} front={i < leadRun} vip={level.vip?.qi === s.qi + i} />
+                <PersonView color={c} size={(i < leadRun ? (i === 0 ? 38 : 34) : 26) * k} front={i < leadRun} vip={level.vip?.qi === s.qi + i} />
                 {i === 0 && vipLeft !== null && (
                   <View style={[styles.vipBadge, vipLeft <= 1 && { backgroundColor: UI.danger }]}>
                     <Text style={styles.vipBadgeText}>⏳{Math.max(0, vipLeft)}</Text>
@@ -766,10 +767,10 @@ export default function GameScreen(props: Props) {
           <Text style={styles.info}>{infoText}</Text>
         )}
 
-        {/* Otopark: açık asfalt #CBD5E1, beyaz 3pt çerçeve, köşe 22 */}
-        <View style={{ alignSelf: 'stretch', alignItems: 'center', backgroundColor: '#CBD5E1', borderRadius: 22, borderWidth: 3, borderColor: '#FFFFFF', shadowColor: 'rgba(31,42,68,0.12)', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 1, shadowRadius: 0, elevation: 3, overflow: 'hidden' }}>
+        {/* Otopark: pastel asfalt, beyaz 3pt çerçeve, köşe 22 */}
+        <View style={{ alignSelf: 'stretch', alignItems: 'center', backgroundColor: theme.board, borderRadius: 22, borderWidth: 3, borderColor: '#FFFFFF', shadowColor: UI.shadow, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 1, shadowRadius: 0, overflow: 'hidden' }}>
         <View style={{ width: lotW + ROAD * 2, height: lotH + ROAD * 2 }}>
-          <View style={{ position: 'absolute', left: ROAD, top: ROAD, width: lotW, height: lotH, backgroundColor: '#CBD5E1' }}>
+          <View style={{ position: 'absolute', left: ROAD, top: ROAD, width: lotW, height: lotH, backgroundColor: theme.board }}>
             {/* Satır çizgileri */}
             {Array.from({ length: level.h + 1 }, (_, row) => (
               <View
@@ -845,43 +846,74 @@ export default function GameScreen(props: Props) {
                 const n = lenOf(v);
                 const origX = ROAD + v.x * cs;
                 const origY = ROAD + v.y * cs;
-                const laneX = ROAD + (level.w / 2) * cs - (hor ? (n * cs) / 2 : cs / 2);
-                const laneY = -cs;
+
+                // Aracın kendi yönüne doğru çıkış noktası
+                const driveOutX =
+                  v.dir === 'right'
+                    ? ROAD + lotW + 10
+                    : v.dir === 'left'
+                      ? ROAD - n * cs - 10
+                      : origX;
+                const driveOutY =
+                  v.dir === 'down'
+                    ? ROAD + lotH + 10
+                    : v.dir === 'up'
+                      ? -n * cs - 10
+                      : origY;
+
+                const dockTargetX = ROAD + (level.w / 2) * cs - (hor ? (n * cs) / 2 : cs / 2);
+                const dockTargetY = -cs * 1.4;
 
                 let curX = origX;
                 let curY = origY;
                 let scale = 1.0;
-                let shadowOffset = 3;
 
                 if (moving.crane) {
                   const k = EASE_SMOOTH(Math.min(1, elapsed / EXIT_MS));
-                  curX = LERP(origX, laneX, k);
-                  curY = LERP(origY, laneY, k);
-                  scale = LERP(1.0, 1.35, k);
-                  shadowOffset = LERP(3, 8, k);
-                } else if (elapsed < 800) {
-                  const k = EASE_SMOOTH(elapsed / 800);
-                  curX = LERP(origX, laneX, k);
-                  curY = LERP(origY, Math.min(origY, laneY + 20), k);
-                  shadowOffset = 3;
+                  curX = LERP(origX, dockTargetX, k);
+                  curY = LERP(origY, dockTargetY, k);
+                  scale = LERP(1.0, 1.28, Math.sin(k * Math.PI));
+                } else if (elapsed < 260) {
+                  // Aşama 1: Araba kendi yönünde hızla yola çıkar
+                  const k = EASE_SMOOTH(elapsed / 260);
+                  curX = LERP(origX, driveOutX, k);
+                  curY = LERP(origY, driveOutY, k);
                 } else {
-                  const k = EASE_SMOOTH((elapsed - 800) / 400);
-                  curX = laneX;
-                  curY = LERP(Math.min(origY, laneY + 20), laneY - 40, k);
-                  scale = LERP(1.0, 1.35, k);
-                  shadowOffset = LERP(3, 8, k);
+                  // Aşama 2: Çıkıştan yukarı durağa doğru akıcı süzülme
+                  const k = EASE_SMOOTH(Math.min(1, (elapsed - 260) / (EXIT_MS - 260)));
+                  curX = LERP(driveOutX, dockTargetX, k);
+                  curY = LERP(driveOutY, dockTargetY, k);
+                  scale = LERP(1.0, 1.18, k);
                 }
 
+                // Arka tekerlek noktası (yöne göre)
+                const rearOffset = (kProgress: number) => {
+                  const px = LERP(origX, driveOutX, kProgress);
+                  const py = LERP(origY, driveOutY, kProgress);
+                  if (v.dir === 'right') return { x: px + 4, y: py + cs * 0.5 };
+                  if (v.dir === 'left') return { x: px + n * cs - 4, y: py + cs * 0.5 };
+                  if (v.dir === 'down') return { x: px + cs * 0.5, y: py + 4 };
+                  return { x: px + cs * 0.5, y: py + n * cs - 4 };
+                };
+
                 const dustPuffs = [];
-                const puffCount = progress.asmr === 'max' ? 4 : progress.asmr === 'normal' ? 2 : 0;
+                const puffCount = moving.crane ? 0 : progress.asmr === 'max' ? 5 : progress.asmr === 'normal' ? 3 : 0;
                 for (let i = 0; i < puffCount; i++) {
-                  const pStart = moving.start + i * 140;
+                  const pStart = moving.start + i * 50;
                   const pElapsed = now - pStart;
-                  if (pElapsed >= 0 && pElapsed <= 600) {
-                    const pK = EASE_SMOOTH(Math.min(1, (i * 140) / 800));
-                    const px = LERP(origX, laneX, pK) + (i % 2 ? 14 : -14);
-                    const py = LERP(origY, laneY + 30, pK) + 20;
-                    dustPuffs.push(<DustPuff key={`puff-${i}`} x={px} y={py} now={now} start={pStart} />);
+                  if (pElapsed >= 0 && pElapsed <= 450) {
+                    const pK = EASE_SMOOTH(Math.min(1, (i * 50) / 260));
+                    const pos = rearOffset(pK);
+                    const jitter = (i % 2 ? 1 : -1) * 5;
+                    dustPuffs.push(
+                      <DustPuff
+                        key={`puff-${i}`}
+                        x={pos.x + (hor ? 0 : jitter)}
+                        y={pos.y + (hor ? jitter : 0)}
+                        now={now}
+                        start={pStart}
+                      />,
+                    );
                   }
                 }
 
@@ -894,11 +926,6 @@ export default function GameScreen(props: Props) {
                         left: curX,
                         top: curY,
                         transform: [{ scale }],
-                        shadowColor: 'rgba(31,42,68,0.22)',
-                        shadowOffset: { width: 0, height: shadowOffset },
-                        shadowOpacity: 1,
-                        shadowRadius: 0,
-                        elevation: 4,
                       }}
                     >
                       <LotVehicle v={v} cs={cs} dx={0} dy={0} />
@@ -941,6 +968,9 @@ export default function GameScreen(props: Props) {
           <Tool icon="＋" label={boosterName('extraSlot')} badge={boosterBadge('extraSlot')} disabled={busy || s.status !== 'playing'} onPress={extraSlot} />
           <Tool icon="↻" label={t('game.restart')} disabled={busy} onPress={restart} />
         </View>
+
+        {/* Alt banner reklam alanı için ayrılmış boşluk */}
+        <View style={{ height: bannerH }} />
 
         {introOpen && (
           <Overlay>
@@ -1127,11 +1157,6 @@ function LotVehicle(props: {
         height: h - pad * 2,
         alignItems: 'center',
         justifyContent: 'center',
-        shadowColor: 'rgba(31,42,68,0.16)',
-        shadowOffset: { width: 0, height: 3 },
-        shadowOpacity: 1,
-        shadowRadius: 0,
-        elevation: 2,
       }}
     >
       <VehicleView v={v} length={n * cs - pad * 2} thickness={cs - pad * 2} hidden={props.hidden} highlight={props.highlight} />
@@ -1483,25 +1508,25 @@ const styles = StyleSheet.create({
     alignItems: 'flex-end',
     gap: 4,
     paddingHorizontal: 2,
-    paddingTop: 14,
-    paddingBottom: 10,
-    minHeight: 72,
+    paddingTop: 8,
+    paddingBottom: 6,
+    minHeight: 54,
   },
-  stopSign: { fontSize: 30, marginRight: 4 },
-  more: { color: UI.text, fontSize: 16, fontWeight: '900', marginLeft: 4, marginBottom: 6 },
-  seatCount: { color: UI.text, fontWeight: '900', fontSize: 13, marginTop: 3, opacity: 0.9 },
-  dock: { marginTop: 4, borderRadius: 20, borderWidth: 2, paddingBottom: 10, paddingHorizontal: 10, overflow: 'hidden' },
-  slots: { flexDirection: 'row', gap: 6, justifyContent: 'center' },
+  stopSign: { fontSize: 26, marginRight: 4 },
+  more: { color: UI.text, fontSize: 15, fontWeight: '900', marginLeft: 4, marginBottom: 4 },
+  seatCount: { color: UI.text, fontWeight: '900', fontSize: 12, marginTop: 2, opacity: 0.9 },
+  dock: { marginTop: 2, borderRadius: 18, borderWidth: 2, paddingBottom: 8, paddingHorizontal: 10, overflow: 'hidden' },
+  slots: { flexDirection: 'row', gap: 6, justifyContent: 'center', paddingTop: 4 },
   slot: {
-    height: 84,
+    height: 76,
     borderRadius: 14,
     borderWidth: 2,
     borderStyle: 'dashed',
     alignItems: 'center',
     justifyContent: 'center',
   },
-  slotP: { fontSize: 26, fontWeight: '900', opacity: 0.35 },
-  info: { color: UI.text, textAlign: 'center', marginVertical: 10, minHeight: 20, fontSize: 16, fontWeight: '600' },
+  slotP: { fontSize: 22, fontWeight: '900', opacity: 0.35 },
+  info: { color: UI.text, textAlign: 'center', marginVertical: 4, minHeight: 18, fontSize: 14, fontWeight: '600' },
   prize: {
     flexDirection: 'row',
     alignItems: 'center',

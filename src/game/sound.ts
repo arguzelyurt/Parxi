@@ -51,46 +51,54 @@ type AudioPlayerInstance = {
   playing: boolean;
 };
 
-const POOL_SIZE = 3;
+const POOL_SIZE = 4;
 const pools = new Map<string, AudioPlayerInstance[]>();
 const poolIndices = new Map<string, number>();
 
 let enabled = true;
 let ambienceEnabled = true;
 let isPreloaded = false;
+let preloadPromise: Promise<void> | null = null;
 let currentAmbiencePlayer: AudioPlayerInstance | null = null;
 let ambienceTimeout: any = null;
 
 export async function preload(): Promise<void> {
   if (isPreloaded) return;
-  isPreloaded = true;
+  if (preloadPromise) return preloadPromise;
 
-  try {
-    // Dynamic import to avoid breaking test environments without native modules
-    const { createAudioPlayer, setAudioModeAsync } = await import('expo-audio');
+  preloadPromise = (async () => {
+    try {
+      // Dynamic import to avoid breaking test environments without native modules
+      const { createAudioPlayer, setAudioModeAsync } = await import('expo-audio');
 
-    // iOS sessiz anahtarına uyar, arkadaki müziği kesmez
-    await setAudioModeAsync({
-      playsInSilentMode: false,
-      interruptionMode: 'mixWithOthers',
-    }).catch(() => {});
+      // iOS sessiz anahtarına uyar, arkadaki müziği kesmez
+      await setAudioModeAsync({
+        playsInSilentMode: false,
+        interruptionMode: 'mixWithOthers',
+      }).catch(() => {});
 
-    for (const [key, asset] of Object.entries(SOUND_ASSETS)) {
-      const list: AudioPlayerInstance[] = [];
-      for (let i = 0; i < POOL_SIZE; i++) {
-        try {
-          const player = createAudioPlayer(asset) as AudioPlayerInstance;
-          list.push(player);
-        } catch {}
+      for (const [key, asset] of Object.entries(SOUND_ASSETS)) {
+        const list: AudioPlayerInstance[] = [];
+        for (let i = 0; i < POOL_SIZE; i++) {
+          try {
+            const player = createAudioPlayer(asset) as AudioPlayerInstance;
+            list.push(player);
+          } catch {}
+        }
+        if (list.length > 0) {
+          pools.set(key, list);
+          poolIndices.set(key, 0);
+        }
       }
-      if (list.length > 0) {
-        pools.set(key, list);
-        poolIndices.set(key, 0);
-      }
+      isPreloaded = true;
+    } catch {
+      // Test veya desteklenmeyen ortamlarda sessizce geç
+    } finally {
+      preloadPromise = null;
     }
-  } catch {
-    // Test veya desteklenmeyen ortamlarda sessizce geç
-  }
+  })();
+
+  return preloadPromise;
 }
 
 export function setEnabled(val: boolean): void {
@@ -177,15 +185,18 @@ export function play(event: SoundEvent, opts?: PlayOpts): void {
       player.volume = Math.max(0, Math.min(1, opts.volume));
     }
 
-    try {
-      if (player.playing) {
-        player.seekTo(0).then(() => player.play()).catch(() => player.play());
-      } else {
+    // expo-audio'da ses bitince playing=false olur ama konum sonda kalır;
+    // her çalmada mutlaka başa sar (seekTo(0)) ve ardından oynat.
+    player
+      .seekTo(0)
+      .then(() => {
         player.play();
-      }
-    } catch {
-      player.play();
-    }
+      })
+      .catch(() => {
+        try {
+          player.play();
+        } catch {}
+      });
   } catch {
     // Ses çalma hatası oyunu durdurmaz
   }

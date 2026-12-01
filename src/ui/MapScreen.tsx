@@ -237,20 +237,35 @@ function FloorCard(p: { m: MapInfo; y: number; w: number; progress: Progress; st
   const starSum = Array.from({ length: m.size }, (_, i) => progress.stars[`L${m.first + i}`] ?? 0).reduce((a, b) => a + b, 0);
   const claimed = progress.mapsClaimed.includes(m.index);
   const look = LOOK[state];
+  const pct = Math.min(100, Math.round((doneCount / m.size) * 100));
+
   return (
-    <Pressable onPress={p.onOpen} style={({ pressed }) => [styles.card, { top: p.y, width: p.w, backgroundColor: look.bg, borderColor: look.border }, pressed && { opacity: 0.9 }]}>
+    <Pressable
+      onPress={p.onOpen}
+      style={({ pressed }) => [
+        styles.card,
+        { top: p.y, width: p.w, backgroundColor: look.bg, borderColor: look.border },
+        pressed && { opacity: 0.92 },
+      ]}
+    >
       <View style={styles.cardHead}>
-        <View style={styles.kat}>
-          <Text style={styles.katText}>{floorLabel(m)}</Text>
+        <View style={[styles.mapIconCircle, { backgroundColor: state === 'locked' ? '#E2E8F0' : `${m.color}22` }]}>
+          <Text style={{ fontSize: 20 }}>{m.icon}</Text>
         </View>
-        <View style={[styles.mapDot, { backgroundColor: m.color }]} />
-        <Text style={[styles.cardName, state === 'locked' && { color: UI.dim }]} numberOfLines={1}>
-          {mapName(m)}
-        </Text>
-        {state === 'done' && <Text style={styles.cardStat}>★ {starSum}/{m.size * 3}</Text>}
-        {state === 'current' && <Text style={[styles.cardStat, { color: '#2A6FD6' }]}>{doneCount}/{m.size}</Text>}
+        <View style={{ flex: 1, gap: 2 }}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <View style={[styles.kat, { backgroundColor: state === 'locked' ? '#CBD5E1' : `${m.color}26` }]}>
+              <Text style={[styles.katText, { color: state === 'locked' ? UI.dim : UI.text }]}>{floorLabel(m)}</Text>
+            </View>
+            {state === 'done' && <Text style={styles.cardStat}>★ {starSum}/{m.size * 3}</Text>}
+            {state === 'current' && <Text style={[styles.cardStat, { color: UI.accent }]}>{doneCount}/{m.size}</Text>}
+          </View>
+          <Text style={[styles.cardName, state === 'locked' && { color: UI.dim }]} numberOfLines={1}>
+            {mapName(m)}
+          </Text>
+        </View>
         {state === 'locked' ? (
-          <Shake every={2200}>
+          <Shake every={2400}>
             <Image source={ICONS.lock} style={styles.headIcon} />
           </Shake>
         ) : (
@@ -259,29 +274,34 @@ function FloorCard(p: { m: MapInfo; y: number; w: number; progress: Progress; st
           </Shake>
         )}
       </View>
+
       <View style={styles.cardRow}>
         {state === 'locked' ? (
-          <Hazard w={p.w - 26} />
+          <View style={styles.lockedBar}>
+            <Text style={styles.lockedBarText}>🔒 {t('floor.opensIn')} · {t('map.levels', { a: m.first, b: m.last })}</Text>
+          </View>
         ) : state === 'next' ? (
-          <>
-            {Array.from({ length: 7 }, (_, i) => (
-              <View key={i} style={styles.emptyBay} />
-            ))}
+          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={styles.floorProgTrack}>
+              <View style={[styles.floorProgFill, { width: '0%', backgroundColor: m.color }]} />
+            </View>
             <Text style={styles.nextText}>0/{m.size}</Text>
-          </>
+          </View>
         ) : state === 'done' ? (
-          Array.from({ length: 7 }, (_, i) => <MiniCar key={i} color={CAR_COLORS[(i + m.index) % 7]} />)
+          <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+            <View style={styles.floorProgTrack}>
+              <View style={[styles.floorProgFill, { width: '100%', backgroundColor: UI.mint }]} />
+            </View>
+            <Text style={[styles.cardStat, { color: UI.mint }]}>✓ {m.size}/{m.size}</Text>
+          </View>
         ) : (
           <>
-            {Array.from({ length: Math.min(doneCount, 4) }, (_, i) => (
-              <Bob key={i} px={2} ms={700} delay={i * 180}>
-                <MiniCar color={CAR_COLORS[(i + m.index) % 7]} />
-              </Bob>
-            ))}
-            <Bob px={3} ms={500} style={{ overflow: 'visible' }}>
-              <CarArt model={carByKey(progress.favoriteCar)} width={46} />
+            <Bob px={2} ms={600} style={{ overflow: 'visible' }}>
+              <CarArt model={carByKey(progress.favoriteCar)} width={44} />
             </Bob>
-            <View style={{ flex: 1 }} />
+            <View style={[styles.floorProgTrack, { flex: 1 }]}>
+              <View style={[styles.floorProgFill, { width: `${Math.max(8, pct)}%`, backgroundColor: UI.accent }]} />
+            </View>
             <Pop>
               <Pressable onPress={p.onOpen} hitSlop={6} style={styles.enter}>
                 <Text style={styles.enterText}>{t('map.enter')} ▶</Text>
@@ -296,10 +316,10 @@ function FloorCard(p: { m: MapInfo; y: number; w: number; progress: Progress; st
 }
 
 const LOOK = {
-  done: { bg: '#FFFFFF', border: '#22C27A' },
-  current: { bg: '#FFFFFF', border: '#3A86FF' },
-  next: { bg: '#EEF1F6', border: '#C9D3E3' },
-  locked: { bg: '#EEF1F6', border: '#C9D3E3' },
+  done: { bg: '#FFFFFF', border: '#8FD9B6' },
+  current: { bg: '#FFFFFF', border: '#7CB3F0' },
+  next: { bg: '#F7FAFD', border: '#DCE4EE' },
+  locked: { bg: '#F2F5F9', border: '#DCE4EE' },
 };
 
 export function MiniCar({ color, w = 26, h = 14 }: { color: string; w?: number; h?: number }) {
@@ -350,44 +370,49 @@ function Unlocking({ section }: { section: number }) {
 }
 
 const styles = StyleSheet.create({
-  ramp: { position: 'absolute', height: 30, backgroundColor: '#E9EEF5', borderWidth: 3, borderColor: '#B9C4D6', borderRadius: 14, justifyContent: 'center' },
-  rampLine: { height: 0, borderTopWidth: 3, borderStyle: 'dashed', borderColor: '#FFB020', marginHorizontal: 8 },
-  light: { position: 'absolute', backgroundColor: '#CBD5E1', borderRadius: 7, padding: 3 },
+  ramp: { position: 'absolute', height: 28, backgroundColor: '#E4ECF5', borderWidth: 2, borderColor: '#C8D5E6', borderRadius: 14, justifyContent: 'center' },
+  rampLine: { height: 0, borderTopWidth: 2.5, borderStyle: 'dashed', borderColor: '#F5B841', marginHorizontal: 8 },
+  light: { position: 'absolute', backgroundColor: '#DDE5EE', borderRadius: 7, padding: 3 },
   lamp: { width: 10, height: 10, borderRadius: 5 },
   card: {
     position: 'absolute',
     left: 12,
     height: FLOOR_H,
-    borderRadius: 18,
-    borderWidth: 3,
+    borderRadius: 20,
+    borderWidth: 2,
     padding: 10,
-    gap: 8,
+    gap: 6,
     overflow: 'hidden',
-    shadowColor: 'rgba(31,42,68,0.07)',
-    shadowOffset: { width: 0, height: 4 },
+    shadowColor: 'rgba(36,49,76,0.08)',
+    shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 1,
     shadowRadius: 0,
     elevation: 2,
   },
-  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  kat: { backgroundColor: '#1F2A44', borderRadius: 8, paddingHorizontal: 7, paddingVertical: 2 },
-  katText: { color: '#FFD23F', fontSize: 11, fontWeight: '900' },
+  cardHead: { flexDirection: 'row', alignItems: 'center', gap: 9 },
+  mapIconCircle: { width: 38, height: 38, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  kat: { borderRadius: 7, paddingHorizontal: 7, paddingVertical: 2 },
+  katText: { fontSize: 10.5, fontWeight: '900', letterSpacing: 0.4 },
   mapDot: { width: 8, height: 8, borderRadius: 4 },
-  cardName: { flex: 1, color: UI.text, fontSize: 16, fontWeight: '900' },
-  cardStat: { color: '#1F9D5A', fontSize: 12, fontWeight: '900' },
+  cardName: { color: UI.text, fontSize: 15.5, fontWeight: '900' },
+  cardStat: { color: UI.mint, fontSize: 12, fontWeight: '900' },
   headIcon: { width: 28, height: 28 },
-  cardRow: { flexDirection: 'row', alignItems: 'center', gap: 5, borderTopWidth: 2, borderStyle: 'dashed', borderColor: '#E2E8F2', paddingTop: 8, minHeight: 44 },
-  mini: { borderRadius: 5, borderWidth: 2, borderColor: '#1F2A44', alignItems: 'center', justifyContent: 'center' },
+  cardRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 4, minHeight: 38 },
+  floorProgTrack: { flex: 1, height: 9, borderRadius: 5, backgroundColor: '#E8EEF6', overflow: 'hidden' },
+  floorProgFill: { height: 9, borderRadius: 5 },
+  lockedBar: { flex: 1, height: 26, borderRadius: 8, backgroundColor: '#E8EEF5', alignItems: 'center', justifyContent: 'center', paddingHorizontal: 8 },
+  lockedBarText: { color: UI.dim, fontSize: 11.5, fontWeight: '700' },
+  mini: { borderRadius: 5, borderWidth: 1.5, borderColor: '#24314C', alignItems: 'center', justifyContent: 'center' },
   miniCab: { backgroundColor: '#5B6785', borderRadius: 3 },
   emptyBay: { width: 22, height: 14, borderRadius: 4, borderWidth: 1.5, borderStyle: 'dashed', borderColor: '#CBD5E1' },
-  nextText: { color: UI.dim, fontWeight: '900', fontSize: 13, marginLeft: 'auto' },
+  nextText: { color: UI.dim, fontWeight: '900', fontSize: 13 },
   enter: {
-    backgroundColor: '#FFB020',
+    backgroundColor: UI.gold,
     borderRadius: 11,
-    paddingHorizontal: 11,
+    paddingHorizontal: 12,
     paddingVertical: 6,
-    shadowColor: '#D98E00',
-    shadowOffset: { width: 0, height: 3 },
+    shadowColor: '#D68910',
+    shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 1,
     shadowRadius: 0,
     elevation: 2,

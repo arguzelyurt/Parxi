@@ -4,6 +4,7 @@ import { Text } from './Text';
 import { CAR_MODELS, carByKey } from '../core/garage';
 import { isHardLevel } from '../core/generator';
 import { mapOfLevel } from '../core/maps';
+import { GEM_PIGGY } from '../core/prices';
 import { canClaimChest, canClaimMission, MissionState } from '../core/missions';
 import { settleLives } from '../core/lives';
 import { UI } from '../game/palette';
@@ -126,10 +127,10 @@ export default function HomeScreen(p: Props) {
         <View style={styles.journeyCard}>
           <Pressable onPress={p.onMap} style={styles.journeyHead}>
             <View style={styles.floorBadge}>
-              <Text style={styles.floorBadgeText}>-{map.index + 1}</Text>
+              <Text style={styles.floorBadgeText}>{map.icon}</Text>
             </View>
             <View style={styles.journeyInfo}>
-              <Text style={styles.journeyKicker}>KALDIĞIN YERDEN</Text>
+              <Text style={styles.journeyKicker}>{t('map.floor', { n: map.index + 1 })}</Text>
               <Text style={styles.journeyTitle}>
                 {t(`map.${map.key}` as Key)} · {inMap}/{map.size}
               </Text>
@@ -209,29 +210,54 @@ export default function HomeScreen(p: Props) {
           </Pressable>
         </View>
 
-        {/* Bilgi / ipucu rozeti */}
-        <View style={styles.tipBox}>
-          <Text style={styles.tipText}>{t('home.footerNote')}</Text>
-        </View>
-
-        {progress.level > 30 && progress.piggy >= 100 && (
-          <Pressable onPress={p.onShop} style={styles.piggy}>
-            <Text style={styles.piggyText}>🐷 {progress.piggy} 💎</Text>
-          </Pressable>
-        )}
+        {/* Elmas Kumbarası Kartı (Floxi tarzı) */}
+        <Pressable
+          onPress={p.onShop}
+          style={({ pressed }) => [styles.piggyCard, pressed && { opacity: 0.9 }]}
+        >
+          <View style={styles.piggyIconWrap}>
+            <Text style={{ fontSize: 24 }}>🐷</Text>
+          </View>
+          <View style={{ flex: 1, gap: 4 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+              <Text style={styles.piggyTitle}>{t('home.gemPiggyTitle')}</Text>
+              <View style={styles.piggyGemPill}>
+                <Image source={ICONS.gem} style={{ width: 14, height: 14 }} />
+                <Text style={styles.piggyGemText}>
+                  {progress.piggy}/{GEM_PIGGY.cap}
+                </Text>
+              </View>
+            </View>
+            <View style={styles.piggyBarTrack}>
+              <View
+                style={[
+                  styles.piggyBarFill,
+                  { width: `${Math.min(100, Math.max(4, (progress.piggy / GEM_PIGGY.cap) * 100))}%` },
+                ]}
+              />
+            </View>
+            <Text style={styles.piggySub}>
+              {progress.level < GEM_PIGGY.unlockLevel
+                ? t('home.gemPiggyLocked', { n: GEM_PIGGY.unlockLevel })
+                : progress.piggy >= GEM_PIGGY.cap
+                  ? t('home.gemPiggyFull')
+                  : t('home.gemPiggySub')}
+            </Text>
+          </View>
+        </Pressable>
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#DFF3FF', position: 'relative' },
+  container: { flex: 1, backgroundColor: UI.bg, position: 'relative' },
   content: { paddingBottom: 24 },
 
   // Arka plan elemanları
   bgSky: { ...StyleSheet.absoluteFill, overflow: 'hidden' },
-  bgGrass: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 300, backgroundColor: '#BDEBC8' },
-  bgHill: { position: 'absolute', left: -40, right: -40, bottom: 250, height: 90, borderRadius: 45, backgroundColor: '#A6E3B6' },
+  bgGrass: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 300, backgroundColor: UI.grass },
+  bgHill: { position: 'absolute', left: -40, right: -40, bottom: 250, height: 90, borderRadius: 45, backgroundColor: '#B8E0C1' },
   cloud1: { position: 'absolute', top: 120, left: 0 },
   cloudShape1: { width: 130, height: 44, borderRadius: 22, backgroundColor: '#FFFFFF', opacity: 0.9 },
   cloud2: { position: 'absolute', top: 210, left: 0 },
@@ -367,29 +393,52 @@ const styles = StyleSheet.create({
   },
   paletteDot: { position: 'absolute', width: 7, height: 7, borderRadius: 3.5 },
 
-  tipBox: {
+  piggyCard: {
     marginHorizontal: 16,
-    marginTop: 12,
-    backgroundColor: 'rgba(255,255,255,0.75)',
-    borderRadius: 14,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    alignItems: 'center',
-  },
-  tipText: { fontSize: 12, fontWeight: '700', color: '#4A5876', textAlign: 'center' },
-
-  piggy: {
-    alignSelf: 'center',
-    marginTop: 12,
+    marginTop: 14,
     backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    shadowColor: 'rgba(31,42,68,0.08)',
-    shadowOffset: { width: 0, height: 2 },
+    borderRadius: 20,
+    padding: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderWidth: 1.5,
+    borderColor: '#FCE1EC',
+    shadowColor: 'rgba(36,49,76,0.08)',
+    shadowOffset: { width: 0, height: 3 },
     shadowOpacity: 1,
     shadowRadius: 0,
     elevation: 2,
   },
-  piggyText: { color: UI.gold, fontWeight: '900', fontSize: 16 },
+  piggyIconWrap: {
+    width: 46,
+    height: 46,
+    borderRadius: 15,
+    backgroundColor: '#FFF0F5',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  piggyTitle: { fontSize: 15, fontWeight: '900', color: UI.text },
+  piggyGemPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    backgroundColor: '#EDF4FC',
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+  },
+  piggyGemText: { fontSize: 12, fontWeight: '900', color: UI.accent },
+  piggyBarTrack: {
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#F3EBF2',
+    overflow: 'hidden',
+  },
+  piggyBarFill: {
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: '#F48FB1',
+  },
+  piggySub: { fontSize: 11.5, fontWeight: '700', color: UI.dim },
 });
