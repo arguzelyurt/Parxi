@@ -4,6 +4,7 @@ export async function initAds(_removeAds: boolean): Promise<void> {}
 export const adsAvailable = () => false;
 export const interstitialReady = () => false;
 export const rewardedReady = () => __DEV__;
+export const onRewardedChange = (_f: () => void) => () => {};
 export const needsPrivacyOptions = () => false;
 export async function showPrivacyOptions(): Promise<void> {}
 export async function showInterstitial(): Promise<boolean> {

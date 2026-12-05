@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from './Text';
 import { CAR_MODELS, carByKey } from '../core/garage';
@@ -18,6 +18,7 @@ import { LivesPill, useNow } from './Lives';
 import { Wiggle } from './MissionsPanel';
 import { AnimatedLogo, Showcase } from './Showcase';
 import { ICONS } from './icons';
+import { AD_MONEY } from '../core/prices';
 import { Drift, Pop, useReduceMotion } from './anim';
 import { useLayout } from './layout';
 
@@ -40,6 +41,10 @@ interface Props {
   onMissions(): void;
   /** Bildirim ışıkları */
   dots: { garage: boolean; map: boolean };
+  /** Reklam izle, para al (marketteki ile aynı günlük hak) */
+  adLeft: number;
+  adAvailable: boolean;
+  onAdMoney(kind: 'coins' | 'tickets'): Promise<boolean>;
 }
 
 /**
@@ -52,6 +57,7 @@ export default function HomeScreen(p: Props) {
   const { progress } = p;
   const { width } = useLayout();
   const now = useNow(1000);
+  const [adBusy, setAdBusy] = useState(false);
   const n = Math.min(progress.level, MAX_LEVEL);
   const map = mapOfLevel(n);
   const inMap = Math.max(1, n - map.first);
@@ -174,6 +180,34 @@ export default function HomeScreen(p: Props) {
           </Pop>
         </View>
 
+        {/* Reklam izle, coin / bilet al */}
+        {p.adLeft > 0 && (
+          <View style={styles.adCard}>
+            <View style={{ flex: 1 }}>
+              <Text style={styles.piggyTitle}>{t('adMoney.title')}</Text>
+              <Text style={styles.piggySub}>
+                {p.adAvailable ? t('adMoney.left', { n: p.adLeft, max: AD_MONEY.perDay }) : t('game.adLoading')}
+              </Text>
+            </View>
+            {(['coins', 'tickets'] as const).map((k) => (
+              <Pressable
+                key={k}
+                disabled={!p.adAvailable || adBusy}
+                accessibilityRole="button"
+                onPress={async () => {
+                  setAdBusy(true);
+                  await p.onAdMoney(k);
+                  setAdBusy(false);
+                }}
+                style={[styles.adCardBtn, (!p.adAvailable || adBusy) && { opacity: 0.4 }]}
+              >
+                <Text style={styles.adCardText}>▶ +{k === 'coins' ? AD_MONEY.coins : AD_MONEY.tickets}</Text>
+                <Image source={ICONS[k === 'coins' ? 'coin' : 'ticket']} style={{ width: 18, height: 18 }} />
+              </Pressable>
+            ))}
+          </View>
+        )}
+
         {/* 4'lü Kısayol Kartları (64 pt) */}
         <View style={styles.shortcutsRow}>
           {/* Günlük */}
@@ -276,6 +310,29 @@ export default function HomeScreen(p: Props) {
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: UI.bg, position: 'relative' },
   content: { paddingBottom: 24 },
+
+  adCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginHorizontal: 16,
+    marginTop: 12,
+    padding: 12,
+    borderRadius: 18,
+    backgroundColor: '#FFF4CC',
+    borderWidth: 2,
+    borderColor: '#FFD23F',
+  },
+  adCardBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
+    borderRadius: 12,
+    backgroundColor: '#FFD23F',
+  },
+  adCardText: { fontWeight: '800', color: UI.text },
 
   // Arka plan elemanları
   bgSky: { ...StyleSheet.absoluteFill, overflow: 'hidden' },

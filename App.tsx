@@ -184,6 +184,10 @@ export default function App() {
       .catch(() => Alert.alert(t('alert.storeDown')));
   }, [update]);
 
+  // Reklam yüklenince ekranı yeniden çiz (düğmeler etkinleşsin)
+  const [, setAdTick] = useState(0);
+  useEffect(() => Ads.onRewardedChange(() => setAdTick((n) => n + 1)), []);
+
   const money: MonetizationApi = useMemo(
     () => ({
       async watchAd(placement: string) {
@@ -202,6 +206,11 @@ export default function App() {
         const p = progressRef.current;
         if (!p) return false;
         return p.skipRewarded || (canShowRewarded(rollDay(p.ads, todayUTC()), getAdRules()) && Ads.rewardedReady());
+      },
+      rewardedOffered() {
+        const p = progressRef.current;
+        if (!p) return false;
+        return p.skipRewarded || canShowRewarded(rollDay(p.ads, todayUTC()), getAdRules());
       },
       openShop() {
         track({ name: 'iap_offer_shown', product: 'shop', placement: 'game' });
@@ -663,6 +672,9 @@ export default function App() {
                       onLives={() => setLivesOpen(true)}
                       onWheel={() => setWheelOpen(true)}
                       onJar={() => setJarOpen(true)}
+                      adLeft={adMoneyLeft(progress, mDay(progress))}
+                      adAvailable={money.rewardedAvailable()}
+                      onAdMoney={adMoney}
                       dailyNew={dailyReady(progress, today)}
                       wheelFree={progress.wheelDay !== mDay(progress)}
                       dots={{ garage: badges.garage, map: badges.map }}

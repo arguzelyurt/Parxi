@@ -52,11 +52,26 @@ function loadInterstitial(l: Lib) {
   interstitial = ad;
 }
 
+const readyListeners = new Set<() => void>();
+const emitReady = () => readyListeners.forEach((f) => f());
+/** Ödüllü reklam yüklenince/gösterilince haber ver: ekranlar düğmeleri güncellesin */
+export function onRewardedChange(f: () => void): () => void {
+  readyListeners.add(f);
+  return () => {
+    readyListeners.delete(f);
+  };
+}
+
 function loadRewarded(l: Lib) {
   const ad = l.RewardedAd.createForAdRequest(units(l).rewarded);
-  ad.addAdEventListener(l.AdEventType.ERROR, () => setTimeout(() => loadRewarded(l), 30_000));
-  ad.load();
+  ad.addAdEventListener(l.RewardedAdEventType.LOADED, emitReady);
+  ad.addAdEventListener(l.AdEventType.ERROR, () => {
+    emitReady();
+    setTimeout(() => loadRewarded(l), 30_000);
+  });
   rewarded = ad;
+  ad.load();
+  emitReady();
 }
 
 /**
@@ -162,6 +177,7 @@ export async function showRewarded(): Promise<boolean> {
     ad.show().catch(() => {
       offEarn();
       offClose();
+      loadRewarded(l); // gösterilemedi: yenisini yükle
       resolve(false);
     });
   });

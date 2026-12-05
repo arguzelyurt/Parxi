@@ -86,6 +86,8 @@ export interface MonetizationApi {
   /** Ödüllü reklam: true = ödül hak edildi. Destekçi paketinde anında true. */
   watchAd(placement: string): Promise<boolean>;
   rewardedAvailable(): boolean;
+  /** Günlük hak var: düğme gösterilir (reklam henüz yüklenmediyse pasif) */
+  rewardedOffered(): boolean;
   openShop(): void;
 }
 
@@ -622,7 +624,8 @@ export default function GameScreen(props: Props) {
   // Tıkanınca kurtarma
   const today = todayUTC();
   const rescueAdsUsed = progress.rescueAdsToday.day === today ? progress.rescueAdsToday.count : 0;
-  const canRescueAd = rescueAdsUsed < ECONOMY.rescueAdsPerDay && money.rewardedAvailable();
+  const canRescueAd = rescueAdsUsed < ECONOMY.rescueAdsPerDay && money.rewardedOffered();
+  const adReady = money.rewardedAvailable();
 
   const rescueByAd = async () => {
     if (adBusy) return;
@@ -673,6 +676,14 @@ export default function GameScreen(props: Props) {
     const ok = await money.watchAd('lives');
     setAdBusy(false);
     if (ok) update((p) => ({ ...p, lives: addLives(p.lives, 1, trustedNow(p)) }));
+  };
+
+  const restartByAd = async () => {
+    if (adBusy) return;
+    setAdBusy(true);
+    const ok = await money.watchAd('lives');
+    setAdBusy(false);
+    if (ok) resetLevel();
   };
 
   const doubleCoins = async () => {
@@ -1098,8 +1109,8 @@ export default function GameScreen(props: Props) {
               </View>
             )}
             {wonCoins > 0 && <WonCoins text={t('game.reward', { n: doubled ? wonCoins * 2 : wonCoins })} amount={wonCoins} />}
-            {wonCoins > 0 && !doubled && money.rewardedAvailable() && (
-              <Btn label={t('game.adDouble', { n: wonCoins * 2 })} gold loading={adBusy} onPress={doubleCoins} />
+            {wonCoins > 0 && !doubled && money.rewardedOffered() && (
+              <Btn label={adReady ? t('game.adDouble', { n: wonCoins * 2 }) : t('game.adLoading')} gold loading={adBusy} disabled={!adReady} onPress={doubleCoins} />
             )}
             <Btn label={props.nextLabel} primary disabled={adBusy} onPress={onNext} />
             {props.extraWinAction && <Btn label={props.extraWinAction.label} onPress={() => props.extraWinAction!.onPress(winResult())} />}
@@ -1115,10 +1126,10 @@ export default function GameScreen(props: Props) {
             </Text>
             <View style={{ height: 8 }} />
             {s.reason !== 'full' && canRescueAd && (
-              <Btn label={s.reason === 'vip' ? t('game.rescueVipAd') : t('game.rescueCraneAd')} gold loading={adBusy} onPress={rescueByAd} />
+              <Btn label={!adReady ? t('game.adLoading') : s.reason === 'vip' ? t('game.rescueVipAd') : t('game.rescueCraneAd')} gold loading={adBusy} disabled={!adReady} onPress={rescueByAd} />
             )}
-            {s.reason === 'full' && locks.includes('ad') && money.rewardedAvailable() && (
-              <Btn label={t('game.rescueAd')} gold loading={adBusy} onPress={unlockByAd} />
+            {s.reason === 'full' && locks.includes('ad') && money.rewardedOffered() && (
+              <Btn label={adReady ? t('game.rescueAd') : t('game.adLoading')} gold loading={adBusy} disabled={!adReady} onPress={unlockByAd} />
             )}
             {s.reason === 'full' && locks.includes('gem') && (
               <Btn label={`💎  ${t('game.continueGems', { n: GEM_COST.continue })}`} primary onPress={unlockByGems} />
@@ -1129,8 +1140,14 @@ export default function GameScreen(props: Props) {
             {s.reason === 'full' && locks.includes('ad') && (
               <Btn label={t('game.rescueSpend', { cost: boosterLabel('extraSlot') })} onPress={extraSlot} />
             )}
-            {props.lifeCost !== false && !props.tutorial && livesNow < MAX_LIVES && money.rewardedAvailable() && (
-              <Btn label={t('lives.ad')} loading={adBusy} onPress={lifeByAd} />
+            {props.lifeCost !== false && !props.tutorial && money.rewardedOffered() && (
+              // Can eksikse +1 can; canlar doluysa reklamla can kaybetmeden baştan başla
+              <Btn
+                label={!adReady ? t('game.adLoading') : livesNow < MAX_LIVES ? t('lives.ad') : t('lives.adRestart')}
+                loading={adBusy}
+                disabled={!adReady}
+                onPress={livesNow < MAX_LIVES ? lifeByAd : restartByAd}
+              />
             )}
             {s.reason === 'noMove' && (
               <Btn label={t('game.rescueCrane', { cost: boosterLabel('crane') })} primary onPress={rescueByCrane} />
