@@ -21,14 +21,14 @@
 1. `npx expo run:ios --device` ile telefona kur, ilk 15 seviyeyi oyna: dokunma, animasyon hızı, zorluk nasıl? Notlarını bana yaz
 2. App Store Connect → Kullanıcılar ve Erişim → Sandbox test kullanıcısı (Floxi için açtığın kullanıcı da olur)
 3. Dükkan'dan bir coin paketi ve Reklamsız'ı sandbox'ta satın al, sonra uygulamayı silip "Satın alımları geri yükle" dene
-4. 11. seviyeden sonra geçiş reklamı, tıkanınca ödüllü reklam çıkıyor mu bak (geliştirme derlemesinde test reklamları)
+4. Alttaki banner ve tıkanınca ödüllü reklam çıkıyor mu bak (geliştirme derlemesinde test reklamları)
 
-### 2. AdMob (≈15 dk)
-1. admob.google.com → Uygulamalar → Uygulama ekle → iOS → "Henüz yayınlanmadı" → ad: Parxi
-2. Aynısını Android için yap
-3. Her uygulamada iki reklam birimi aç: **Geçiş** ve **Ödüllü**
-4. Bana dört reklam birimi kimliğini (`ca-app-pub-…/…`) ve iki uygulama kimliğini (`ca-app-pub-…~…`) gönder, ben `app.json` ve `src/services/ads.ts`'ye koyayım
-5. Gizlilik ve mesajlaşma → GDPR mesajına Parxi'nin iki uygulamasını da ekle
+### 2. AdMob
+1. iOS: uygulama, banner ve ödüllü kimlikleri koda girildi
+2. Android: uygulama ekle, **Banner** ve **Ödüllü** birimlerini aç; üç kimliği `app.json` ve `src/services/ads.ts`'ye koy
+3. Geçiş reklamı kullanılmıyor
+4. Gizlilik ve mesajlaşma → GDPR mesajını **yayınla**, iki uygulamayı da seç
+5. `TEST_ADS = false`: TestFlight'ta gerçek reklam çıkar. Cihazını AdMob → Ayarlar → Test cihazları'na ekle, kendi reklamlarına tıklama
 
 ### 3. Gizlilik politikası (≈5 dk)
 1. Bana veri sorumlusu olarak yazılacak **ad soyad** ve **destek e-postası** gönder (Floxi'dekiyle aynı olabilir)
@@ -38,7 +38,7 @@
 1. Uygulamalar → + → Yeni uygulama → iOS, ad "Parxi: Car Park Puzzle", ana dil English (U.S.), paket kimliği `com.parxi.game`, SKU `parxi`; sonra Türkçe dilini ekleyip "Parxi: Araba Bulmacası" metinlerini gir
 2. Uygulama içi satın almalar → `docs/STORE.md`'deki 9 ürünü aynı kimliklerle aç
 3. Uygulama Gizliliği → `docs/STORE.md`'deki tablo; gizlilik politikası URL'si
-4. Yaş sınırı anketi → beklenen 4+
+4. Yaş sınırı anketi → reklam ve rastgele ödül sorularını doğru işaretle (`docs/STORE.md`)
 5. Görseller: İngilizce için `store/ios-6.7-en` + `store/ipad-13-en`, Türkçe için `store/ios-6.7` + `store/ipad-13`
 6. Fiyat: Ücretsiz; Kullanılabilirlik: bütün ülkeler
 

@@ -7,7 +7,11 @@ Görseller `store/` klasöründe:
 - `store/android-en/`, `store/android/` → İngilizce ve Türkçe, 6'şar ekran görüntüsü 1080×2160 + `feature-graphic-1024x500.png`; `store/android/play-icon-512.png`
 - `store/ipad-13-en/`, `store/ipad-13/` → iPad için İngilizce ve Türkçe, 5'er ekran görüntüsü 2064×2752 (App Store'da 13" iPad yuvası; uygulama iPad'i desteklediği için zorunlu)
 
-Gizlilik politikası: https://claude.ai/artifact/5vJ2QPGdhm7hnXpg8c1JLM (ad ve e-posta eklenip herkese açık yapılmalı)
+Gizlilik politikası: https://arguzelyurt.github.io/Parxi/privacy/
+
+**Yaş sınırı uyarısı:** Parayla alınan elmas coin'e, coin de rastgele sandığa dönüşebiliyor; başlangıç paketinde bilet de var. Anketlerde "ücretli rastgele ödül" evet işaretlenmeli. Bu yol açık kalırsa aşağıdaki 4+ / PEGI 3 beklentisi geçerli değildir (PEGI varsayılanı 16).
+
+**Reklam:** Yalnız banner ve ödüllü video; geçiş reklamı kullanılmıyor.
 
 ---
 
@@ -59,8 +63,8 @@ MAKE IT YOURS
 • Color-blind mode adds a symbol to every color.
 • Adjust the boarding speed.
 
-FAIR ADS PROMISE
-No ads in the first 10 levels, when you lose, or in the middle of a level. Remove interstitial ads for good with a one-time purchase.
+FAIR ADS
+A small banner ad sits at the bottom of the screen. No full-screen pop-up ads: rewarded videos play only when you choose. Remove the banner with a one-time purchase.
 
 Plays offline. No account needed.
 
@@ -76,7 +80,7 @@ Plays offline. No account needed.
 
 | ID | Name | Description |
 |---|---|---|
-| parxi.remove_ads | Ad-free | Removes interstitial ads + 500 coins |
+| parxi.remove_ads | Ad-free | Removes the banner ad + 500 coins |
 | parxi.supporter | Supporter pack | Ad-free + rewards without watching ads + 500 gems |
 | parxi.starter_pack | Starter pack | 300 gems + 2,000 coins + 3 parking tickets + boosters |
 | parxi.piggy_bank | Gem piggy bank | All gems saved in your piggy bank (up to 300) |
@@ -135,8 +139,8 @@ SENİN TARZIN
 • Renk körlüğü modu: her renge bir sembol.
 • Biniş hızını ayarla.
 
-ADİL REKLAM SÖZÜ
-İlk 10 seviyede, kaybettiğinde ve oyun ortasında asla reklam yok. İstersen reklamları tek seferlik bir satın almayla tamamen kaldırabilirsin.
+ADİL REKLAM
+Ekranın altında küçük bir reklam şeridi bulunur. Aniden açılan tam ekran reklam yok: ödüllü videolar yalnızca sen istersen oynar. Şeridi tek seferlik bir satın almayla kaldırabilirsin.
 
 İnternet olmadan da oynanır. Hesap açman gerekmez.
 
@@ -163,7 +167,7 @@ ADİL REKLAM SÖZÜ
 
 | Kimlik | Tür | Ad | Fiyat (USD, karşılık gelen kademe) | İçerik |
 |---|---|---|---|---|
-| parxi.remove_ads | Tüketilmeyen | Reklamsız | 4,99 | Geçiş reklamları kalkar + 500 coin |
+| parxi.remove_ads | Tüketilmeyen | Reklamsız | 4,99 | Reklam şeridi kalkar + 500 coin |
 | parxi.supporter | Tüketilmeyen | Destekçi paketi | 9,99 | Reklamsız + ödülleri reklam izlemeden al + 500 elmas (bir kez) |
 | parxi.starter_pack | Tüketilen | Başlangıç paketi | 1,99 | 300 elmas + 2.000 coin + 3 park bileti + güçlendiriciler (tek sefer) |
 | parxi.piggy_bank | Tüketilen | Elmas kumbarası | 2,99 | Kumbarada biriken elmaslar (seviye başına 1, en çok 300) |

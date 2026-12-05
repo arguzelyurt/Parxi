@@ -11,8 +11,8 @@ import { TEST_ADS } from '../config';
 // Yayına çıkmadan önce AdMob panelinden alınan gerçek kimliklerle değiştir.
 // Geliştirme derlemelerinde her zaman Google'ın test kimlikleri kullanılır.
 const PROD_UNITS = {
-  ios: { interstitial: 'ca-app-pub-XXXXXXXXXXXXXXXX/IOS_INTERSTITIAL', rewarded: 'ca-app-pub-2323188449867187/6036356812', banner: 'ca-app-pub-2323188449867187/1696435367' },
-  android: { interstitial: 'ca-app-pub-XXXXXXXXXXXXXXXX/AND_INTERSTITIAL', rewarded: 'ca-app-pub-XXXXXXXXXXXXXXXX/AND_REWARDED', banner: 'ca-app-pub-XXXXXXXXXXXXXXXX/AND_BANNER' },
+  ios: { interstitial: '', rewarded: 'ca-app-pub-2323188449867187/6036356812', banner: 'ca-app-pub-2323188449867187/1696435367' },
+  android: { interstitial: '', rewarded: 'ca-app-pub-XXXXXXXXXXXXXXXX/AND_REWARDED', banner: 'ca-app-pub-XXXXXXXXXXXXXXXX/AND_BANNER' },
 };
 
 /** Geçiş reklamı kullanılmıyor: yüklenmez, dolayısıyla hiç gösterilmez. */

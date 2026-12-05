@@ -291,7 +291,7 @@ export const tr = {
   'shop.starter': 'Başlangıç paketi',
   'shop.starterSub': '300 elmas + 2.000 coin + 3 bilet + güçler · {h} saat kaldı',
   'shop.removeAds': 'Reklamsız',
-  'shop.removeAdsSub': 'Geçiş reklamları kalkar, ödüllü reklam isteğe bağlı kalır · +500 coin',
+  'shop.removeAdsSub': 'Alttaki reklam şeridi kalkar, ödüllü reklam isteğe bağlı kalır · +500 coin',
   'shop.supporter': 'Destekçi paketi',
   'shop.supporterSub': 'Reklamsız + ödülleri reklam izlemeden al + 500 elmas',
   'shop.rescue': 'Kurtarma paketi',
@@ -319,7 +319,7 @@ export const tr = {
   'alert.notifBody':
     'Yeni Günlük Otopark hazır olunca ve serin bozulmak üzereyken haber verelim mi? Günde en fazla bir bildirim.',
   'alert.noAdsTitle': 'Reklamsız oyna',
-  'alert.noAdsBody': 'Geçiş reklamlarını kalıcı olarak kaldır, üstüne 500 coin.',
+  'alert.noAdsBody': 'Reklam şeridini kalıcı olarak kaldır, üstüne 500 coin.',
 
   // Bildirimler
   'notif.streakTitle': '🔥 {n} günlük serin bu gece bitiyor',

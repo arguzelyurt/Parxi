@@ -1,6 +1,6 @@
 // Her ekranın en altında sabit banner (320x50). Kendi şeridinde durur, hiçbir düğmenin üstüne binmez.
 // "Reklamsız" alınmışsa görünmez. TEST_ADS / geliştirmede reklam gelmese de yeri çizilir.
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { Text } from './Text';
 import { TEST_ADS } from '../config';
@@ -13,6 +13,12 @@ const SHOW_SLOT = __DEV__ || TEST_ADS;
 export default function AdBanner({ removeAds }: { removeAds: boolean }) {
   const [loaded, setLoaded] = useState(false);
   const [failed, setFailed] = useState(false);
+  // Reklam yüklenemezse 60 sn sonra yeniden dene
+  useEffect(() => {
+    if (!failed) return;
+    const id = setTimeout(() => setFailed(false), 60_000);
+    return () => clearTimeout(id);
+  }, [failed]);
   if (removeAds) return null;
   const setup = Ads.bannerSetup();
   if (!SHOW_SLOT && !setup) return null;
@@ -28,7 +34,10 @@ export default function AdBanner({ removeAds }: { removeAds: boolean }) {
           unitId={setup.unitId}
           size={setup.lib.BannerAdSize.BANNER}
           onAdLoaded={() => setLoaded(true)}
-          onAdFailedToLoad={() => setFailed(true)}
+          onAdFailedToLoad={() => {
+            setLoaded(false);
+            setFailed(true);
+          }}
         />
       )}
     </View>

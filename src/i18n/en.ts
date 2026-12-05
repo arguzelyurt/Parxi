@@ -293,7 +293,7 @@ export const en: Record<keyof typeof tr, string> = {
   'shop.starter': 'Starter pack',
   'shop.starterSub': '300 gems + 2,000 coins + 3 tickets + boosters · {h}h left',
   'shop.removeAds': 'Remove ads',
-  'shop.removeAdsSub': 'No interstitials; rewarded ads stay optional · +500 coins',
+  'shop.removeAdsSub': 'Removes the banner ad; rewarded ads stay optional · +500 coins',
   'shop.supporter': 'Supporter pack',
   'shop.supporterSub': 'No ads + get rewards without watching ads + 500 gems',
   'shop.rescue': 'Rescue pack',
@@ -321,7 +321,7 @@ export const en: Record<keyof typeof tr, string> = {
   'alert.notifBody':
     'Should we let you know when a new Daily Lot is ready and when your streak is about to break? At most one notification a day.',
   'alert.noAdsTitle': 'Play ad-free',
-  'alert.noAdsBody': 'Remove interstitial ads for good, plus 500 coins.',
+  'alert.noAdsBody': 'Remove the banner ad for good, plus 500 coins.',
 
   // Notifications
   'notif.streakTitle': '🔥 Your {n}-day streak ends tonight',
