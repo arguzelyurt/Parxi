@@ -15,6 +15,7 @@ check(/^\d+\.\d+\.\d+$/.test(app.version), `Sürüm: ${app.version}`, 'app.json 
 check(!TEST_APP_IDS.includes(ads.iosAppId), 'AdMob iOS uygulama kimliği gerçek', 'app.json → AdMob iosAppId hâlâ Google test kimliği');
 check(!TEST_APP_IDS.includes(ads.androidAppId), 'AdMob Android uygulama kimliği gerçek', 'app.json → AdMob androidAppId hâlâ Google test kimliği');
 check(!read('src/services/ads.ts').includes('XXXXXXXXXXXXXXXX'), 'AdMob reklam birimleri dolu', 'src/services/ads.ts → PROD_UNITS reklam birim kimlikleri boş');
+check(/TEST_ADS = false/.test(read('src/config.ts')), 'Test reklamları kapalı', 'src/config.ts → TEST_ADS hâlâ true (mağazaya göndermeden önce false yap)');
 check(existsSync('GoogleService-Info.plist') && existsSync('google-services.json'), 'Firebase dosyaları var', 'Firebase yapılandırma dosyaları eksik');
 
 const config = read('src/config.ts');

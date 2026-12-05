@@ -57,7 +57,7 @@ export const ECONOMY = {
   /** Tıkanınca ödüllü reklamla +1 rıhtım yeri: günde en fazla */
   rescueAdsPerDay: 3,
   /** Elmas kumbarası: seviye başına 1 elmas, 300'de dolar */
-  piggy: { perLevel: 1, cap: 300, unlockLevel: 30 },
+  piggy: { perLevel: 1, cap: 300, unlockLevel: 30, minBreak: 150 },
   /** Başlangıç paketi bu seviyeden sonra 48 saatliğine açılır */
   starterUnlockLevel: 15,
 } as const;

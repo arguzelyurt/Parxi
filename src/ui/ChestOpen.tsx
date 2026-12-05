@@ -87,11 +87,17 @@ export default function ChestOpen(props: {
     setBusy(true);
     let delay = 0;
     cards.forEach((c, i) => {
-      if (!c.money || !fly) return;
-      setTimeout(() => fly.fly(refs.current[i], c.money!.amount, undefined, c.money!.kind), delay);
+      if (!fly) return;
+      setTimeout(
+        () =>
+          c.money
+            ? fly.fly(refs.current[i], c.money.amount, undefined, c.money.kind)
+            : fly.fly(refs.current[i], 2, undefined, 'coins', { glyph: c.glyph, icon: c.icon }),
+        delay,
+      );
       delay += 120;
     });
-    setTimeout(props.onClose, cards.some((c) => c.money) && fly ? 900 + delay : 0);
+    setTimeout(props.onClose, fly ? 900 + delay : 0);
   };
 
   const rotate = shake.interpolate({ inputRange: [-1, 1], outputRange: ['-10deg', '10deg'] });

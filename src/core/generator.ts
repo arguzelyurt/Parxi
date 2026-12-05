@@ -9,7 +9,7 @@
 //    her adımda duraktaki açık araçlardan rastgele birine yolcu yazılır. Oyun kuralı (yolcu,
 //    rengi tutan ve önce gelen araca biner) bu yazımla birebir aynı işlediği için çözüm geçerlidir.
 // Zorluk; ızgara büyüklüğü, renk sayısı, araç karışımı, D (aynı anda bekleyen araç) ve
-// kuyruğun ne kadar karıştığıyla ayarlanır. Her 10. seviye Zor: durakta bir yer eksik.
+// kuyruğun ne kadar karıştığıyla ayarlanır. Her 10. seviye Zor: durakta açık yer daha az.
 
 import { Barrier, Dir, Kind, KINDS, Level, Lock, State, Vehicle, cellsOf, exitPath, initialState, tap } from './rules';
 import { hashSeed, mulberry32, pick, randInt, Rng, shuffle } from './rng';
@@ -42,27 +42,43 @@ export const FEATURE_LEVEL = { hidden: 10, barrier: 16, lock: 24, vip: 32 } as c
 
 export const isHardLevel = (n: number): boolean => n >= 10 && n % 10 === 0;
 
+/** n. seviyede baştan açık park yeri (en fazla 5; kalanı kilitli) */
+export function openSlotsFor(n: number): number {
+  if (n <= 10) return n === 10 ? 4 : 5;
+  if (isHardLevel(n)) return 3;
+  // Her onlukta bir "dar" seviye: 2 kilit (reklam + elmas)
+  if (n > 40 && n % 10 === 5) return 3;
+  return 4;
+}
+
 export function difficultyFor(n: number): Difficulty {
   const hard = isHardLevel(n);
-  // İlk üç seviye öğretici; 4. seviyeden itibaren zorluk hızla artar
+  // Onluk dalga: 1-2 nefes, 3-8 yükselen, 9 zorlu, 10 Zor
+  const pos = (n - 1) % 10;
+  const breather = n > 20 && pos < 2;
+  // Uzun vadeli yükseliş: 1 → 600. seviye arasında 0..1, sonrası düz (dalga sürer)
+  const t = Math.min(1, Math.max(0, (n - 20) / 580));
   // Otopark ekran genişliğini (durakla aynı) doldurur: geniş ve kalabalık, araçlar küçük
   const [w, h] =
-    n === 1 ? [6, 5] : n === 2 ? [7, 6] : n === 3 ? [8, 7] : n <= 6 ? [9, 8] : n <= 15 ? [9, 9] : n <= 35 ? [10, 10] : [10, 11];
-  const colors = n <= 2 ? 2 : Math.min(7, 3 + Math.floor((n - 3) / 5));
+    n === 1 ? [6, 5] : n === 2 ? [7, 6] : n === 3 ? [8, 7] : n <= 6 ? [9, 8] : n <= 15 ? [9, 9] : n <= 35 || breather ? [10, 10] : [10, 11];
+  const dockSize = openSlotsFor(n);
+  let colors = n <= 2 ? 2 : n <= 8 ? 3 : n <= 40 ? 4 : n <= 400 ? 5 : 6;
+  if (breather) colors -= 1;
+  // Dar seviyelerde (3 açık yer) renk az tutulur
+  if (dockSize === 3) colors = Math.min(colors, n > 400 ? 5 : 4);
   const mix: Record<Kind, number> = {
     car: 1,
     bus: n < 3 ? 0 : n < 10 ? 0.4 : 0.5,
     truck: n < 8 ? 0 : n < 25 ? 0.22 : 0.32,
   };
-  const dockSize = hard ? 4 : 5;
-  // Çözümde durakta her zaman en az bir boş yer kalır (oyuncuya nefes payı)
-  const wait = n <= 3 ? 2 : n < 15 || hard ? 3 : 4;
-  const interleave = Math.min(0.8, 0.4 + n * 0.012) + (hard ? 0.1 : 0);
-  const hiddenFrac = n < FEATURE_LEVEL.hidden ? 0 : Math.min(0.5, 0.25 + (n - FEATURE_LEVEL.hidden) * 0.006);
-  const barriers = n < FEATURE_LEVEL.barrier ? 0 : n < 30 ? 1 : 2;
-  const locks = n < FEATURE_LEVEL.lock ? 0 : n < 50 ? 1 : 2;
+  // Çözümde durakta her zaman en az bir açık yer boş kalır: kilit açmadan geçilebilir
+  const wait = Math.min(n <= 3 ? 2 : n < 15 ? 3 : 4, dockSize - 1);
+  const interleave = (n < 20 ? 0.4 + n * 0.005 : 0.46 + 0.18 * t) - (dockSize === 3 ? 0.1 : 0) - (breather ? 0.1 : 0);
+  const hiddenFrac = n < FEATURE_LEVEL.hidden ? 0 : 0.15 + 0.25 * t - (breather ? 0.1 : 0);
+  const barriers = n < FEATURE_LEVEL.barrier ? 0 : n < 200 || breather || dockSize === 3 ? 1 : 2;
+  const locks = n < FEATURE_LEVEL.lock ? 0 : n < 300 || breather || dockSize === 3 ? 1 : 2;
   // İlk geldiği seviyede kesin olsun ki tanıtım kartı boşa çıkmasın
-  const vipChance = n < FEATURE_LEVEL.vip ? 0 : n === FEATURE_LEVEL.vip ? 1 : 0.6;
+  const vipChance = n < FEATURE_LEVEL.vip ? 0 : n === FEATURE_LEVEL.vip ? 1 : breather ? 0.2 : 0.4 + 0.2 * t;
   return {
     w,
     h,
@@ -70,7 +86,7 @@ export function difficultyFor(n: number): Difficulty {
     fill: n === 1 ? 0.3 : n === 2 ? 0.45 : n === 3 ? 0.6 : 0.75,
     mix,
     dockSize,
-    wait: Math.min(wait, dockSize - 1),
+    wait,
     interleave,
     hiddenFrac,
     barriers,

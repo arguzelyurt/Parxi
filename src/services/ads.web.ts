@@ -13,3 +13,4 @@ export async function showRewarded(): Promise<boolean> {
   return __DEV__ ? new Promise((r) => setTimeout(() => r(true), 1000)) : false;
 }
 export function dropInterstitial() {}
+export const bannerSetup = (): { lib: any; unitId: string } | null => null;

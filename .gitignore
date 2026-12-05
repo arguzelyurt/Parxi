@@ -55,3 +55,6 @@ __pycache__/
 .webdist.tgz
 _orijinal_arabalar/
 web-onizleme/
+
+# yerel EAS build çıktıları
+*.ipa

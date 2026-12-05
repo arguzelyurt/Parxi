@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { useFlyCoins, ViewRef } from './FlyCoins';
+import React, { useRef, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from './Text';
 import {
@@ -124,6 +125,7 @@ export default function MarketScreen(props: Props) {
   const { width: screenW } = useLayout();
   const catW = Math.floor((screenW - 48 - 20) / 3);
   const [cat, setCat] = useState<Cat | null>(props.page ?? null);
+  const fly = useFlyCoins();
   const [now, setNow] = useState(Date.now());
   const [toast, setToast] = useState<{ title: string; sub?: string; item?: MarketItem } | null>(null);
 
@@ -202,12 +204,16 @@ export default function MarketScreen(props: Props) {
             <GiftBanner
               gift={props.gift}
               today={today}
-              onClaim={() => {
+              onClaim={(from) => {
                 const g = props.onGift();
-                if (g) {
-                  track({ name: 'daily_gift', streak: giftStreakFor(props.gift, today) });
-                  setToast({ title: t('market.giftGot', { what: giftText(g) }) });
-                }
+                if (!g) return;
+                track({ name: 'daily_gift', streak: giftStreakFor(props.gift, today) });
+                if (!fly) return;
+                if (g.coins) fly.fly(from, g.coins);
+                if (g.tickets) setTimeout(() => fly.fly(from, g.tickets!, undefined, 'tickets'), 120);
+                Object.entries(g.boosters ?? {}).forEach(([k, v], i) =>
+                  setTimeout(() => fly.fly(from, v as number, undefined, 'coins', { glyph: BOOSTER_ICON[k as keyof typeof BOOSTER_ICON] }), 240 + i * 120),
+                );
               }}
             />
 
@@ -295,12 +301,13 @@ export default function MarketScreen(props: Props) {
   );
 }
 
-function GiftBanner({ gift, today, onClaim }: { gift: GiftState; today: string; onClaim(): void }) {
+function GiftBanner({ gift, today, onClaim }: { gift: GiftState; today: string; onClaim(from: ViewRef | null): void }) {
+  const ref = useRef<ViewRef>(null);
   const can = canClaimGift(gift, today);
   const streak = giftStreakFor(gift, today);
   const g = giftFor(streak);
   return (
-    <Pressable disabled={!can} onPress={onClaim} style={[styles.gift, !can && styles.giftDone]}>
+    <Pressable ref={ref} disabled={!can} onPress={() => onClaim(ref.current)} style={[styles.gift, !can && styles.giftDone]}>
       <Text style={{ fontSize: 40 }}>🎁</Text>
       <View style={{ flex: 1 }}>
         <Text style={[styles.giftTitle, !can && { color: UI.text }]}>{t('market.gift')}</Text>
@@ -313,6 +320,7 @@ function GiftBanner({ gift, today, onClaim }: { gift: GiftState; today: string; 
       {can && (
         <View style={styles.giftBtn}>
           <Text style={styles.giftBtnText}>{t('market.giftTake')}</Text>
+          <View style={styles.giftDot} />
         </View>
       )}
     </Pressable>
@@ -903,6 +911,7 @@ const styles = StyleSheet.create({
   oddRow: { flexDirection: 'row', alignItems: 'center' },
   oddPct: { color: UI.text, fontSize: 15, fontWeight: '800' },
 
+  giftDot: { position: 'absolute', top: -4, right: -4, width: 12, height: 12, borderRadius: 6, backgroundColor: UI.danger, borderWidth: 2, borderColor: '#FFFFFF' },
   toastTitle: { color: UI.text, fontSize: 22, fontWeight: '900', textAlign: 'center' },
   toastItem: { color: UI.text, fontSize: 20, fontWeight: '800' },
   rarity: { fontSize: 12, fontWeight: '900', letterSpacing: 1 },

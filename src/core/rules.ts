@@ -290,9 +290,30 @@ export function legalMoves(level: Level, s: State): number[] {
   return s.lot.filter((v) => canExit(level, s, v, g)).map((v) => v.id);
 }
 
-/** Durağa kalıcı bir yer ekler (güçlendirici ya da tıkanınca kurtarma). */
+/** Durakta en fazla park yeri (açık + kilitli) */
+export const DOCK_MAX = 5;
+
+/** Kilitli park yeri: reklamla ya da elmasla açılır */
+export type DockLock = 'ad' | 'gem';
+
+/** Seviye başında kilitli yerler: iki ve üzeri kilit varsa sonuncusu elmaslı, kalanı reklamlı */
+export function dockLocks(openAtStart: number, opened: DockLock[] = []): DockLock[] {
+  const n = Math.max(0, DOCK_MAX - openAtStart);
+  const locks: DockLock[] = Array.from({ length: n }, (_, i) => (n >= 2 && i === n - 1 ? 'gem' : 'ad'));
+  for (const k of opened) {
+    const i = locks.indexOf(k);
+    if (i >= 0) locks.splice(i, 1);
+  }
+  return locks;
+}
+
+/** Duraktaki yer sayısını en az `size` yapar (geri al / baştan başla açılan yeri kilitlemesin) */
+export const withDockSize = (s: State, size: number): State =>
+  s.dock.length >= size ? s : { ...s, dock: [...s.dock, ...new Array(size - s.dock.length).fill(null)] };
+
+/** Durağa bir yer açar (güçlendirici ya da tıkanınca kurtarma). */
 export function addDockSlot(level: Level, s: State): State {
-  if (s.status === 'won') return s;
+  if (s.status === 'won' || s.dock.length >= DOCK_MAX) return s;
   const { reason: _r, ...rest } = s;
   return evaluate(level, { ...rest, dock: [...s.dock, null], status: 'playing' });
 }

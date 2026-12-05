@@ -54,7 +54,7 @@ import { UI } from './src/game/palette';
 import { themeFor } from './src/game/skins';
 import { configureFeel } from './src/game/feel';
 import { preload as preloadSounds } from './src/game/sound';
-import { Key, resolveLang, setLang, t } from './src/i18n';
+import { resolveLang, setLang, t } from './src/i18n';
 import { getLocales } from 'expo-localization';
 
 const deviceLang = (() => {
@@ -75,7 +75,7 @@ import GameScreen, { MonetizationApi, WinResult } from './src/ui/GameScreen';
 import ShopSheet from './src/ui/ShopSheet';
 import HomeScreen from './src/ui/HomeScreen';
 import MapScreen from './src/ui/MapScreen';
-import { claimMap, mapCompletedAt, mapOfLevel, pendingSection } from './src/core/maps';
+import { claimMap, mapCompletedAt, mapOfLevel, MAX_LEVEL, pendingSection } from './src/core/maps';
 import GarageScreen from './src/ui/GarageScreen';
 import { carUnlockedAt } from './src/core/garage';
 import { introFor, Feature } from './src/core/features';
@@ -86,12 +86,13 @@ import TabBar, { Tab } from './src/ui/TabBar';
 import { MAX_W } from './src/ui/layout';
 import { buyItem, buyItemWithGems, buyItemWithTickets, BuyResult, claimGift, equipItem, itemById, MARKET_VERSION, Wallet } from './src/core/market';
 import { canPlay } from './src/core/lives';
-import { differs, mergeSaves } from './src/core/cloud';
 import { ECONOMY as ECO } from './src/core/monetization';
 import { dailyReady, mapHasNew, marketHasNew, missionsReady, newCars } from './src/game/badges';
-import { normalizeProgress } from './src/game/storage';
-import { Account, currentAccount, loadCloud, onAccountChanged, saveCloud } from './src/services/account';
-import AccountSheet from './src/ui/AccountSheet';
+import AdBanner from './src/ui/AdBanner';
+import { Wheel } from './src/ui/Fortune';
+import ChestOpen from './src/ui/ChestOpen';
+import JarSheet from './src/ui/JarSheet';
+import LaunchSplash from './src/ui/LaunchSplash';
 import { LivesPanel } from './src/ui/Lives';
 import Sheet from './src/ui/Sheet';
 import { FlyCoinsProvider } from './src/ui/FlyCoins';
@@ -116,9 +117,9 @@ export default function App() {
     return () => clearInterval(id);
   }, []);
   const [missionsOpen, setMissionsOpen] = useState(false);
-  const [accountOpen, setAccountOpen] = useState(false);
-  const [account, setAccount] = useState<Account | null>(null);
-  const [syncing, setSyncing] = useState(false);
+  const [wheelOpen, setWheelOpen] = useState(false);
+  const [jarOpen, setJarOpen] = useState(false);
+  const [wheelReward, setWheelReward] = useState<Reward | null>(null);
   const [fontsLoaded, fontError] = useFonts({ Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black });
   enableFonts(fontsLoaded && !fontError);
   const progressRef = useRef<Progress | null>(null);
@@ -214,7 +215,7 @@ export default function App() {
   setLang(resolveLang(progress?.lang ?? 'auto', deviceLang));
 
   // Oynanan seviye ekranda tutulur: kazanınca progress.level hemen artar, ama kazanma kartı açık kalır.
-  const n = screen.kind === 'level' ? screen.n : (progress?.level ?? 1);
+  const n = screen.kind === 'level' ? screen.n : Math.min(progress?.level ?? 1, MAX_LEVEL);
   const level = useMemo(() => levelFor(n), [n]);
   /** Seviyeye başla (n verilmezse sıradaki). Can yoksa can penceresi açılır. */
   const playLevel = useCallback((at?: number) => {
@@ -224,7 +225,11 @@ export default function App() {
       setLivesOpen(true);
       return;
     }
-    const target = typeof at === 'number' ? Math.min(at, p.level) : p.level;
+    if (typeof at !== 'number' && p.level > MAX_LEVEL) {
+      setTab('map'); // bütün seviyeler bitti
+      return;
+    }
+    const target = Math.min(typeof at === 'number' ? Math.min(at, p.level) : p.level, MAX_LEVEL);
     setScreen({ kind: 'level', n: target, replay: target < p.level });
   }, []);
   const replay = screen.kind === 'level' && !!screen.replay;
@@ -556,7 +561,7 @@ export default function App() {
 
   // ---------- Bildirim ışıkları ----------
   const badges = {
-    home: !!progress && (missionsReady(progress) || dailyReady(progress, today)),
+    home: !!progress && (missionsReady(progress) || dailyReady(progress, today) || progress.wheelDay !== mDay(progress)),
     map: !!progress && mapHasNew(progress),
     market: !!progress && marketHasNew(progress),
     garage: !!progress && newCars(progress).length > 0,
@@ -578,86 +583,6 @@ export default function App() {
     if (tab === 'market') update((c) => ({ ...c, marketSeenDay: todayUTC(), marketSeenVersion: MARKET_VERSION }));
   }, [tab, screen.kind, update]);
 
-  // ---------- Hesap ve bulut kayıt ----------
-  const syncAccount = useCallback(
-    async (acc: Account, firstLogin: boolean) => {
-      const local = progressRef.current;
-      if (!local) return;
-      setSyncing(true);
-      try {
-        const raw = await loadCloud(acc.uid);
-        let next: Progress = local;
-        if (raw) {
-          const remote = normalizeProgress(raw);
-          const freshLocal = local.level <= 1 && Object.keys(local.stars).length === 0;
-          if (freshLocal) next = mergeSaves(remote, local);
-          else if (firstLogin && differs(local, remote)) {
-            const choice = await new Promise<'local' | 'remote'>((res) =>
-              Alert.alert(t('account.conflictTitle'), t('account.conflictBody'), [
-                { text: t('account.keepDevice', { n: local.level }), onPress: () => res('local') },
-                { text: t('account.keepCloud', { n: remote.level }), onPress: () => res('remote') },
-              ]),
-            );
-            const base = choice === 'local' ? local : remote;
-            const other = choice === 'local' ? remote : local;
-            // Seçilen kayıt kalır; satın almalar ve sahip olunan kozmetikler kaybolmaz
-            next = {
-              ...base,
-              processedPurchases: [...new Set([...base.processedPurchases, ...other.processedPurchases])],
-              owned: [...new Set([...base.owned, ...other.owned])],
-              skipRewarded: base.skipRewarded || other.skipRewarded,
-              ads: { ...base.ads, removeAds: base.ads.removeAds || other.ads.removeAds },
-            };
-          } else next = mergeSaves(local, remote);
-        }
-        const stamped = { ...next, cloudSyncedAt: Date.now() };
-        if (await saveCloud(acc.uid, stamped)) {
-          setProgress(stamped);
-          saveProgress(stamped);
-        }
-      } catch {
-        // çevrimdışı: sonra yeniden denenir
-      } finally {
-        setSyncing(false);
-      }
-    },
-    [],
-  );
-
-  const accountUid = useRef<string | null>(null);
-  useEffect(() => {
-    if (!loaded) return;
-    const first = currentAccount();
-    setAccount(first);
-    accountUid.current = first?.uid ?? null;
-    if (first) syncAccount(first, false);
-    return onAccountChanged((a) => {
-      const was = accountUid.current;
-      accountUid.current = a?.uid ?? null;
-      setAccount(a);
-      if (a && a.uid !== was) {
-        setAccountOpen(false);
-        syncAccount(a, true);
-      }
-    });
-  }, [loaded, syncAccount]);
-
-  // Arka plana geçince ve her 5 seviyede bir buluta yaz
-  const lvl = progress?.level ?? 0;
-  useEffect(() => {
-    const acc = account;
-    if (!acc || lvl < 2 || lvl % 5 !== 0) return;
-    const p = progressRef.current;
-    if (p) saveCloud(acc.uid, p).then((ok) => ok && update((c) => ({ ...c, cloudSyncedAt: Date.now() })));
-  }, [lvl, account, update]);
-  useEffect(() => {
-    const sub = AppState.addEventListener('change', (st) => {
-      const p = progressRef.current;
-      if (st === 'background' && account && p) saveCloud(account.uid, p);
-    });
-    return () => sub.remove();
-  }, [account]);
-
   const shareDaily = useCallback((key: string, r: WinResult) => {
     const p = progressRef.current;
     const streak = p?.daily.lastDoneKey === key ? p.daily.streak : 1;
@@ -668,7 +593,7 @@ export default function App() {
   const onNext = useCallback(async () => {
     const p = progressRef.current;
     if (!p) return;
-    if (screen.kind === 'level' && screen.replay) {
+    if ((screen.kind === 'level' && screen.replay) || p.level > MAX_LEVEL) {
       setScreen({ kind: 'tabs' });
       setTab('map');
       return;
@@ -736,12 +661,17 @@ export default function App() {
                       weekly={ensureWeekly(progress.weekly, mWeek(progress))}
                       onMissions={() => setMissionsOpen(true)}
                       onLives={() => setLivesOpen(true)}
+                      onWheel={() => setWheelOpen(true)}
+                      onJar={() => setJarOpen(true)}
+                      dailyNew={dailyReady(progress, today)}
+                      wheelFree={progress.wheelDay !== mDay(progress)}
                       dots={{ garage: badges.garage, map: badges.map }}
                     />
                   )}
                   {tab === 'map' && (
                     <MapScreen
                       progress={progress}
+                      onBack={() => setTab('home')}
                       onPlay={() => playLevel()}
                       onPlayLevel={(lv) => playLevel(lv)}
                       onShop={() => money.openShop()}
@@ -801,8 +731,6 @@ export default function App() {
                       onShop={() => money.openShop()}
                       onRestore={restore}
                       privacyOptions={Ads.needsPrivacyOptions() ? Ads.showPrivacyOptions : null}
-                      accountLabel={account ? (account.email ?? account.name ?? t(`account.via.${account.provider}` as Key)) : null}
-                      onAccount={() => setAccountOpen(true)}
                     />
                   )}
                 </View>
@@ -880,15 +808,32 @@ export default function App() {
                 }}
               />
             </Sheet>
-            <Sheet visible={accountOpen} onClose={() => setAccountOpen(false)}>
-              <AccountSheet
-                account={account}
-                syncedAt={progress.cloudSyncedAt}
-                syncing={syncing}
-                onSync={() => account && syncAccount(account, false)}
-                onClose={() => setAccountOpen(false)}
+            <Sheet visible={wheelOpen} onClose={() => setWheelOpen(false)}>
+              <Wheel
+                compact
+                size={230}
+                free={progress.wheelDay !== mDay(progress)}
+                tickets={progress.tickets}
+                onSpin={marketSpin}
+                onNeed={() => {
+                  setWheelOpen(false);
+                  openMoney('tickets');
+                }}
+                onReward={(r) => {
+                  setWheelOpen(false);
+                  // Pencere kapanırken ikincisi açılmasın (iOS)
+                  setTimeout(() => setWheelReward(r), 350);
+                }}
               />
             </Sheet>
+            <JarSheet
+              visible={jarOpen}
+              level={progress.level}
+              gems={progress.piggy}
+              onBuy={() => buy('piggy')}
+              onClose={() => setJarOpen(false)}
+            />
+            {wheelReward && <ChestOpen look="plain" instant title={t('wheel.title').toUpperCase()} reward={wheelReward} onClose={() => setWheelReward(null)} />}
             {missionsOpen && screen.kind === 'tabs' && (
               <MissionsPanel
                 state={ensureMissions(progress.missions, mDay(progress))}
@@ -914,9 +859,11 @@ export default function App() {
           </View>
         )}
         </View>
+        {progress && <AdBanner removeAds={progress.ads.removeAds} />}
       </SafeAreaView>
       </MoneyNav.Provider>
       </FlyCoinsProvider>
+      <LaunchSplash />
     </SafeAreaProvider>
   );
 }

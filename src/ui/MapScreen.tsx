@@ -5,7 +5,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Image, Pressable, ScrollView, ScrollViewInstance, StyleSheet, View } from 'react-native';
 import { Text } from './Text';
-import { allMaps, MapInfo, mapOfLevel, pendingSection, SECTION_SIZE } from '../core/maps';
+import { allMaps, MapInfo, mapOfLevel, pendingSection, SECTION_SIZE, MAX_LEVEL } from '../core/maps';
 import { CAR_MODELS, carByKey, CarModel, SPECIAL_CARS } from '../core/garage';
 import type { Reward } from '../core/chests';
 import { TICKET_REWARD } from '../core/prices';
@@ -19,7 +19,7 @@ import FloorView, { FloorMode } from './FloorView';
 import { ICONS } from './icons';
 import { TabHeader } from './kit';
 import { useLayout } from './layout';
-import { Blink, Bob, Drift, PathMover, Pop, Shake } from './anim';
+import { Blink, Bob, PathMover, Pop, Shake } from './anim';
 
 export const FLOOR_H = 112;
 const GAP = 22;
@@ -46,12 +46,15 @@ type Item = { kind: 'floor'; m: MapInfo; y: number; locked: boolean } | { kind: 
 
 export default function MapScreen({
   progress,
+  onBack,
   onPlay,
   onPlayLevel,
   newFrom,
   onSection,
 }: {
   progress: Progress;
+  /** Ana sayfaya dön */
+  onBack(): void;
   onPlay(): void;
   /** Geçilmiş bir seviyeyi tekrar oyna */
   onPlayLevel(n: number): void;
@@ -63,9 +66,10 @@ export default function MapScreen({
 }) {
   const { width } = useLayout();
   const all = allMaps();
-  const current = mapOfLevel(progress.level).index;
+  // Bütün seviyeler bittiyse son kat da "bitti" sayılır
+  const current = progress.level > MAX_LEVEL ? all.length : mapOfLevel(progress.level).index;
   const shownCount = visibleMapCount(current, all.length);
-  const locked = all.slice(shownCount, shownCount + SECTION_SIZE);
+  const locked = all.slice(shownCount);
   const scroll = useRef<ScrollViewInstance>(null);
 
   // Az önce biten kat: tamamlama anı bir kez (sekmeye girince)
@@ -139,13 +143,16 @@ export default function MapScreen({
         }}
         onPlay={onPlay}
         onPlayLevel={onPlayLevel}
-        onGoCurrent={() => setFloor({ index: current, mode: 'active' })}
+        onGoCurrent={() => setFloor({ index: Math.min(current, all.length - 1), mode: current < all.length ? 'active' : 'done' })}
       />
     );
   }
 
   return (
     <View style={{ flex: 1 }}>
+      <Pressable onPress={onBack} hitSlop={10} accessibilityRole="button" style={styles.homeBack}>
+        <Text style={styles.homeBackText}>{t('common.back')}</Text>
+      </Pressable>
       <TabHeader title={t('map.lot')} money={progress} />
       <ScrollView ref={scroll} contentContainerStyle={{ height: items.height + 20 }}>
         {/* Rampa */}
@@ -201,17 +208,6 @@ export default function MapScreen({
             />
           ),
         )}
-        {locked.length > 0 && (
-          <>
-            <Drift from={-180} to={width + 40} ms={26000} style={[styles.cloud, { top: items.height - (FLOOR_H + GAP) * 2 - 30 }]}>
-              <View style={styles.cloudShape} />
-            </Drift>
-            <Drift from={-220} to={width + 40} ms={34000} offset={0.5} style={[styles.cloud, { top: items.height - FLOOR_H - 40 }]}>
-              <View style={[styles.cloudShape, { width: 240, height: 80 }]} />
-            </Drift>
-          </>
-        )}
-        <Text style={[styles.more, { top: items.height - 6 }]}>{t('map.more')}</Text>
       </ScrollView>
 
       {unlocking && pending !== null && <Unlocking section={pending} />}
@@ -370,6 +366,8 @@ function Unlocking({ section }: { section: number }) {
 }
 
 const styles = StyleSheet.create({
+  homeBack: { alignSelf: 'flex-start', marginLeft: 16, marginTop: 8, backgroundColor: '#FFFFFF', borderRadius: 14, paddingHorizontal: 14, paddingVertical: 7 },
+  homeBackText: { color: UI.text, fontSize: 15, fontWeight: '900' },
   ramp: { position: 'absolute', height: 28, backgroundColor: '#E4ECF5', borderWidth: 2, borderColor: '#C8D5E6', borderRadius: 14, justifyContent: 'center' },
   rampLine: { height: 0, borderTopWidth: 2.5, borderStyle: 'dashed', borderColor: '#F5B841', marginHorizontal: 8 },
   light: { position: 'absolute', backgroundColor: '#DDE5EE', borderRadius: 7, padding: 3 },

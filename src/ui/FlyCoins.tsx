@@ -2,7 +2,7 @@
 // Kullanım: const fly = useFlyCoins(); fly(fromRef, miktar, () => kaydet(), 'gems')
 // Coin, elmas ve bilet ayrı hedeflere uçar; görünürde sayaç yoksa (ör. oyun ekranı) coin sayacına.
 import React, { createContext, useCallback, useContext, useRef, useState } from 'react';
-import { Animated, Easing, Image, View } from 'react-native';
+import { Animated, Easing, Image, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { ICONS } from './icons';
 
@@ -17,11 +17,15 @@ interface Flight {
   to: Pt;
   count: number;
   kind: FlyKind;
+  art?: FlyArt;
 }
+
+/** Sayacı olmayan ödüller (güçlendirici, eşya): bulunduğu yerden yukarı akar */
+export type FlyArt = { glyph?: string; icon?: keyof typeof ICONS };
 
 interface Ctx {
   /** `from` ölçülebilen bir görünüm (ref) ya da ekran noktası; bitince onDone */
-  fly(from: ViewRef | Pt | null, amount: number, onDone?: () => void, kind?: FlyKind): void;
+  fly(from: ViewRef | Pt | null, amount: number, onDone?: () => void, kind?: FlyKind, art?: FlyArt): void;
   /** Sayaç kendini hedef olarak kaydeder (varsayılan: coin) */
   setTarget(v: ViewRef | null, kind?: FlyKind): void;
   /** Sayaç "zıplama" değeri (0→1→0) */
@@ -35,6 +39,7 @@ export const useFlyCoins = () => useContext(FlyCtx);
 
 const measure = (v: ViewRef): Promise<Pt | null> =>
   new Promise((res) => {
+    setTimeout(() => res(null), 250); // ekrandan kalkmış görünüm cevap vermeyebilir
     try {
       v.measureInWindow((x: number, y: number, w: number, h: number) => res(w || h ? { x: x + w / 2, y: y + h / 2 } : null));
     } catch {
@@ -50,19 +55,20 @@ export function FlyCoinsProvider({ children }: { children: React.ReactNode }) {
   const nextId = useRef(1);
 
   const fly = useCallback<Ctx['fly']>(
-    async (from, amount, onDone, kind = 'coins') => {
+    async (from, amount, onDone, kind = 'coins', art) => {
       const start = from && 'measureInWindow' in from ? await measure(from as ViewRef) : (from as Pt | null);
-      const own = targets.current[kind];
+      const own = art ? null : targets.current[kind];
       let end = own ? await measure(own) : null;
-      if (!end && targets.current.coins) end = await measure(targets.current.coins);
+      if (!end && !art && targets.current.coins) end = await measure(targets.current.coins);
+      if (!end && start) end = { x: start.x, y: Math.max(60, start.y - 360) };
       if (!start || !end) {
         onDone?.();
         return;
       }
-      const count = kind === 'coins' ? Math.max(5, Math.min(12, Math.round(amount / 6))) : Math.max(3, Math.min(10, amount));
+      const count = art ? Math.max(3, Math.min(7, amount + 2)) : kind === 'coins' ? Math.max(5, Math.min(12, Math.round(amount / 6))) : Math.max(3, Math.min(10, amount));
       const id = nextId.current++;
       const to = end;
-      setFlights((f) => [...f, { id, from: start, to, count, kind }]);
+      setFlights((f) => [...f, { id, from: start, to, count, kind, art }]);
       const b = bumps[kind];
       // Coinler varınca: kaydet, sayaç zıplasın
       setTimeout(() => {
@@ -134,7 +140,11 @@ function Burst({ f }: { f: Flight }) {
               transform: [{ translateX: tx }, { translateY: ty }, { scale: sc }],
             }}
           >
-            <Image source={ICONS[IMG[f.kind]]} style={{ width: S, height: S }} />
+            {f.art?.glyph ? (
+              <Text style={{ fontSize: S - 4, color: '#2A6FD6' }}>{f.art.glyph}</Text>
+            ) : (
+              <Image source={ICONS[f.art?.icon ?? IMG[f.kind]]} style={{ width: S, height: S }} />
+            )}
           </Animated.View>
         );
       })}

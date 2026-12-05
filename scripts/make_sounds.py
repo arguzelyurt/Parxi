@@ -132,13 +132,7 @@ def main():
     tap_sig = mix([(0, t_tap), (0, n_tap)], 0.055)
     save_wav(os.path.join(base_dir, 'tap.wav'), tap_sig)
 
-    # 2. slide.wav (gazlama + yumuşak lastik kayması)
-    t_rev1 = make_tone(95, 0.14, 'triangle', 0.22, f2=210)
-    t_rev2 = make_tone(185, 0.28, 'triangle', 0.20, f2=320)
-    t_harm = make_tone(280, 0.24, 'sine', 0.10, f2=460)
-    n_slide = make_noise(0.32, 0.09, 900)
-    slide_sig = mix([(0, t_rev1), (0.08, t_rev2), (0.08, t_harm), (0.04, n_slide)], 0.38)
-    save_wav(os.path.join(base_dir, 'slide.wav'), slide_sig)
+    # 2. slide.wav: scripts/make_engine_sound.py üretir (marş + motor)
 
     # 3. board_0..5.wav
     scale = [523, 587, 659, 784, 880, 1047]

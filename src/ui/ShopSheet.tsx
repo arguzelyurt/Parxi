@@ -74,7 +74,7 @@ export default function ShopSheet({ visible, progress, onClose, onBuy, onRestore
             }
             price={priceFor(PRODUCTS.piggy.id, PRODUCTS.piggy.usd)}
             onPress={() => onBuy('piggy')}
-            disabled={progress.piggy < ECONOMY.piggy.cap}
+            disabled={progress.piggy < ECONOMY.piggy.minBreak}
           />
         )}
         {GEM_ROWS.map((r) => (

@@ -1,24 +1,23 @@
 /// <reference types="node" />
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { claimMap, mapAt, mapCompletedAt, mapOfLevel, mapReward, MAP_COUNT } from './maps';
+import { claimMap, mapAt, mapCompletedAt, mapOfLevel, mapReward, MAP_COUNT, MAX_LEVEL } from './maps';
 
-test('harita boyutları: 1. harita 10 seviye, 5. harita 60. seviyede biter', () => {
-  assert.deepEqual([mapAt(0).first, mapAt(0).last], [1, 10]);
-  assert.deepEqual([mapAt(1).first, mapAt(1).last], [11, 21]);
-  assert.equal(mapAt(4).last, 60);
-  for (let i = 1; i < MAP_COUNT + 5; i++) assert.equal(mapAt(i).first, mapAt(i - 1).last + 1);
+test('toplam 1000 seviye, haritalar boşluksuz dizilir', () => {
+  assert.equal(MAX_LEVEL, 1000);
+  assert.deepEqual([mapAt(0).first, mapAt(0).last], [1, 20]);
+  assert.equal(mapAt(MAP_COUNT - 1).last, 1000);
+  for (let i = 1; i < MAP_COUNT; i++) assert.equal(mapAt(i).first, mapAt(i - 1).last + 1);
 });
 
 test('seviyenin haritası ve tamamlanma', () => {
   assert.equal(mapOfLevel(1).index, 0);
-  assert.equal(mapOfLevel(10).index, 0);
-  assert.equal(mapOfLevel(11).index, 1);
-  assert.equal(mapOfLevel(60).index, 4);
-  assert.equal(mapCompletedAt(10)?.index, 0);
-  assert.equal(mapCompletedAt(9), null);
-  assert.equal(mapCompletedAt(60)?.index, 4);
-  assert.equal(mapOfLevel(5000).last >= 5000, true);
+  assert.equal(mapOfLevel(20).index, 0);
+  assert.equal(mapOfLevel(21).index, 1);
+  assert.equal(mapCompletedAt(20)?.index, 0);
+  assert.equal(mapCompletedAt(19), null);
+  assert.equal(mapCompletedAt(1000)?.index, MAP_COUNT - 1);
+  assert.equal(mapOfLevel(1001).index, MAP_COUNT - 1);
 });
 
 test('ödüller büyür ve bir kez verilir', () => {

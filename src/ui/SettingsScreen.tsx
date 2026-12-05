@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Text } from './Text';
 import app from '../../app.json';
-import { PRIVACY_URL, SUPPORT_EMAIL } from '../config';
+import { SUPPORT_EMAIL } from '../config';
 import { UI } from '../game/palette';
 import { ASMR_LEVELS, Progress, SPEEDS, speedName } from '../game/storage';
 import { getLang, LangSetting, t } from '../i18n';
@@ -16,12 +16,9 @@ interface Props {
   onShop(): void;
   onRestore(): void;
   privacyOptions: (() => void) | null;
-  /** Girişli hesabın gösterilecek adı (yoksa null) */
-  accountLabel: string | null;
-  onAccount(): void;
 }
 
-export default function SettingsScreen({ progress, update, onShop, onRestore, privacyOptions, accountLabel, onAccount }: Props) {
+export default function SettingsScreen({ progress, update, onShop, onRestore, privacyOptions }: Props) {
   const [policy, setPolicy] = useState(false);
   const lang = getLang() === 'tr' ? 'tr' : 'en';
   return (
@@ -40,20 +37,10 @@ export default function SettingsScreen({ progress, update, onShop, onRestore, pr
             {SUPPORT_EMAIL ? ` · ${SUPPORT_EMAIL}` : ''}
           </Text>
         </ScrollView>
-        {!!PRIVACY_URL && <TextLink label={t('settings.policyWeb')} onPress={() => Linking.openURL(PRIVACY_URL).catch(() => {})} />}
         <TextLink label={t('common.close')} onPress={() => setPolicy(false)} />
       </Sheet>
       <TabHeader title={t('settings.title')} money={progress} />
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={kit.section}>{t('account.title')}</Text>
-        <Card onPress={onAccount} style={styles.accountCard}>
-          <Text style={styles.accountIcon}>{accountLabel ? '☁️' : '👤'}</Text>
-          <View style={{ flex: 1 }}>
-            <Text style={kit.cardTitle}>{accountLabel ?? t('account.cta')}</Text>
-            <Text style={kit.cardSub}>{accountLabel ? t('account.ctaIn') : t('account.ctaSub')}</Text>
-          </View>
-          <Text style={styles.chev}>›</Text>
-        </Card>
         <Text style={kit.section}>{t('settings.game')}</Text>
         <Card style={{ gap: 16 }}>
           <View>
@@ -153,7 +140,7 @@ export default function SettingsScreen({ progress, update, onShop, onRestore, pr
                 <Pressable
                   key={d}
                   style={styles.devBtn}
-                  onPress={() => update((p) => ({ ...p, level: Math.max(1, Math.min(500, p.level + d)) }))}
+                  onPress={() => update((p) => ({ ...p, level: Math.max(1, Math.min(1000, p.level + d)) }))}
                 >
                   <Text style={styles.devBtnText}>{d > 0 ? `+${d}` : d}</Text>
                 </Pressable>
@@ -192,9 +179,6 @@ const styles = StyleSheet.create({
   policyTitle: { color: UI.text, fontSize: 22, fontWeight: '900', marginBottom: 8 },
   policyH: { color: UI.text, fontSize: 16, fontWeight: '900' },
   policyP: { color: UI.dim, fontSize: 14, lineHeight: 20 },
-  accountCard: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  accountIcon: { fontSize: 30 },
-  chev: { color: UI.dim, fontSize: 30, fontWeight: '300' },
   content: { paddingHorizontal: 20, paddingBottom: 24 },
   segment: { flexDirection: 'row', gap: 6, marginTop: 10 },
   segBtn: { flex: 1, paddingVertical: 9, borderRadius: 10, backgroundColor: UI.panelHi, alignItems: 'center' },

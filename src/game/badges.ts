@@ -1,5 +1,6 @@
 // Bildirim ışıkları: sekmede ya da kartta bakılmamış bir yenilik / alınmamış bir ödül var mı.
 import { CAR_MODELS, SPECIAL_CARS } from '../core/garage';
+import { mapOfLevel, pendingSection } from '../core/maps';
 import { canClaimGift, MARKET_VERSION } from '../core/market';
 import { canClaimChest, canClaimMission, ensureMissions } from '../core/missions';
 import { Progress, todayUTC, trustedNow } from './storage';
@@ -17,10 +18,11 @@ export function newCars(p: Progress): string[] {
 }
 
 /** Haritada bakılmamış yeni seviye (son ziyaretten beri seviye açıldı) */
-export const mapHasNew = (p: Progress): boolean => p.level > p.seenMapLevel;
+export const mapHasNew = (p: Progress): boolean =>
+  mapOfLevel(p.level).index > mapOfLevel(Math.max(1, p.seenMapLevel)).index || pendingSection(p.level, p.sectionsClaimed) !== null;
 
 export const marketHasNew = (p: Progress, today = todayUTC()): boolean =>
-  canClaimGift(p.gift, today) || p.marketSeenDay !== today || p.marketSeenVersion < MARKET_VERSION;
+  canClaimGift(p.gift, today) || p.marketSeenVersion < MARKET_VERSION;
 
 export function missionsReady(p: Progress, now = trustedNow(p)): boolean {
   const m = ensureMissions(p.missions, localDay(now));

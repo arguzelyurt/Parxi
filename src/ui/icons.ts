@@ -1,6 +1,7 @@
 // scripts/make_icons.py üretir; elle düzenleme.
 /* eslint-disable @typescript-eslint/no-require-imports */
 export const ICONS = {
+  'jar': require('../../assets/icons/jar.png'),
   'missions': require('../../assets/icons/missions.png'),
   'passenger': require('../../assets/icons/passenger.png'),
   'people': require('../../assets/icons/people.png'),
@@ -20,6 +21,7 @@ export const ICONS = {
   'gem': require('../../assets/icons/gem.png'),
   'ticket': require('../../assets/icons/ticket.png'),
   'wheel': require('../../assets/icons/wheel.png'),
+  'wheel-disc': require('../../assets/icons/wheel-disc.png'),
   'x2': require('../../assets/icons/x2.png'),
   'infinite': require('../../assets/icons/infinite.png'),
   'trade': require('../../assets/icons/trade.png'),

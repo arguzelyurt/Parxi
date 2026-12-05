@@ -1,14 +1,16 @@
 // Marketin para sayfaları: Sandıklar + Şans Çarkı, Elmas (paketler, elmasla alınanlar, takas).
 import React, { useRef, useState } from 'react';
-import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Text } from './Text';
-import { chestOdds, Reward, WHEEL } from '../core/chests';
+import { chestOdds, Reward } from '../core/chests';
+import { Wheel } from './Fortune';
 import { MYSTERY_PRICE, RARITIES } from '../core/market';
 import { AD_MONEY, BOOST_MS, CHEST_COST, CHEST_KINDS, ChestKind, GEM_COST, Money, SHIELD_MAX, TRADE } from '../core/prices';
 import { GEM_PACKS, PRODUCTS, STARTER_PACK } from '../core/monetization';
 import { UI } from '../game/palette';
 import { Key, num, t } from '../i18n';
 import { priceFor } from '../services/iap';
+import { useFlyCoins, ViewRef } from './FlyCoins';
 import ChestOpen, { ChestLook } from './ChestOpen';
 import { TIER_COLOR } from './GarageScreen';
 import { ICONS } from './icons';
@@ -47,6 +49,8 @@ export function ChestsPage(p: {
   const [open, setOpen] = useState<{ look: ChestLook; title: string; reward: Reward; instant?: boolean } | null>(null);
   const [odds, setOdds] = useState<ChestKind | null>(null);
   const [adBusy, setAdBusy] = useState(false);
+  const fly = useFlyCoins();
+  const adRef = useRef<ViewRef>(null);
 
   const buy = (kind: ChestKind) => {
     const cost = CHEST_COST[kind];
@@ -106,14 +110,14 @@ export function ChestsPage(p: {
             <Text style={styles.rowTitle}>{t('adMoney.title')}</Text>
             <Text style={styles.rowSub}>{t('adMoney.left', { n: p.adLeft, max: AD_MONEY.perDay })}</Text>
           </View>
-          <View style={{ gap: 6 }}>
+          <View ref={adRef} style={{ gap: 6 }}>
             {(['tickets', 'coins'] as const).map((k) => (
               <Pressable
                 key={k}
                 disabled={!p.adLeft || !p.adAvailable || adBusy}
                 onPress={async () => {
                   setAdBusy(true);
-                  await p.onAdMoney(k);
+                  if (await p.onAdMoney(k)) fly?.fly(adRef.current, k === 'tickets' ? AD_MONEY.tickets : AD_MONEY.coins, undefined, k);
                   setAdBusy(false);
                 }}
                 style={[styles.adBtn, (!p.adLeft || !p.adAvailable) && { opacity: 0.4 }]}
@@ -156,54 +160,6 @@ function OddsSheet({ kind }: { kind: ChestKind }) {
       </View>
       <Text style={[styles.rowSub, { textAlign: 'center', marginTop: 8 }]}>{t('chest.dupNote')}</Text>
     </>
-  );
-}
-
-function Wheel(p: { free: boolean; tickets: number; onSpin(): number | null; onNeed(): void; onReward(r: Reward): void }) {
-  const rot = useRef(new Animated.Value(0)).current;
-  const [spinning, setSpinning] = useState(false);
-  const turns = useRef(0);
-  const go = () => {
-    if (spinning) return;
-    if (!p.free && p.tickets < 1) return p.onNeed();
-    const i = p.onSpin();
-    if (i === null) return;
-    setSpinning(true);
-    // Dilim i'nin ortası (saat 3'ten saat yönünde i*45+22.5) okun altına (270°) gelsin
-    const land = (270 - (i * 45 + 22.5) + 360) % 360;
-    turns.current += 5;
-    const to = turns.current * 360 + land;
-    Animated.timing(rot, { toValue: to, duration: 3200, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start(() => {
-      setSpinning(false);
-      p.onReward(WHEEL[i].reward);
-    });
-  };
-  const rotate = rot.interpolate({ inputRange: [0, 360], outputRange: ['0deg', '360deg'] });
-  return (
-    <View style={styles.wheelCard}>
-      <View style={styles.wheelBox}>
-        <Animated.Image source={ICONS.wheel} style={[styles.wheelImg, { transform: [{ rotate }] }]} />
-        <View style={styles.pointer} />
-      </View>
-      <View style={{ flex: 1, gap: 6 }}>
-        <Text style={styles.rowTitle}>{t('wheel.title')}</Text>
-        <View style={styles.legend}>
-          {WHEEL.map((w) => (
-            <View key={w.id} style={styles.legendItem}>
-              <View style={[styles.dotC, { backgroundColor: w.color }]} />
-              <Text style={styles.legendText} numberOfLines={1}>
-                {t(`wheel.${w.id}` as Key)} · %{w.weight}
-              </Text>
-            </View>
-          ))}
-        </View>
-        <Pressable onPress={go} disabled={spinning} style={({ pressed }) => [styles.spinBtn, !p.free && { backgroundColor: '#2A4166' }, (pressed || spinning) && { opacity: 0.8 }]}>
-          <Text style={[styles.spinText, !p.free && { color: UI.text }]}>{p.free ? t('wheel.free') : t('wheel.spin')}</Text>
-          {!p.free && <Image source={ICONS.ticket} style={{ width: 18, height: 18 }} />}
-          {!p.free && <Text style={styles.spinText2}>1</Text>}
-        </Pressable>
-      </View>
-    </View>
   );
 }
 
@@ -313,17 +269,6 @@ const styles = StyleSheet.create({
   oddLabel: { color: UI.text, fontSize: 15, fontWeight: '800' },
   oddPct: { color: UI.dim, fontSize: 15, fontWeight: '900' },
   sheetTitle: { color: UI.text, fontSize: 22, fontWeight: '900' },
-  wheelCard: { flexDirection: 'row', gap: 12, backgroundColor: UI.panel, borderRadius: 20, padding: 12, alignItems: 'center' },
-  wheelBox: { width: 130, height: 130, alignItems: 'center', justifyContent: 'center' },
-  wheelImg: { width: 130, height: 130 },
-  pointer: { position: 'absolute', top: -4, width: 0, height: 0, borderLeftWidth: 10, borderRightWidth: 10, borderTopWidth: 18, borderLeftColor: 'transparent', borderRightColor: 'transparent', borderTopColor: UI.text },
-  legend: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 2 },
-  legendItem: { width: '50%', flexDirection: 'row', alignItems: 'center', gap: 4 },
-  dotC: { width: 8, height: 8, borderRadius: 4 },
-  legendText: { color: UI.dim, fontSize: 10, fontWeight: '700', flexShrink: 1 },
-  spinBtn: { flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center', backgroundColor: '#3BCE7A', borderRadius: 12, paddingVertical: 9 },
-  spinText: { color: '#FFFFFF', fontWeight: '900', fontSize: 15 },
-  spinText2: { color: UI.text, fontWeight: '900', fontSize: 15 },
   packs: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   pack: { width: '48.5%', backgroundColor: UI.panel, borderRadius: 18, padding: 10, alignItems: 'center', gap: 4 },
   packN: { color: '#2A6FD6', fontSize: 22, fontWeight: '900' },

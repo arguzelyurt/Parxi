@@ -5,6 +5,8 @@ import {
   addDockSlot,
   boardOne,
   exitVehicle,
+  dockLocks,
+  withDockSize,
   cellsOf,
   exitPath,
   initialState,
@@ -154,8 +156,9 @@ test('çözücü ilk 60 seviyeyi ve günlükleri çözer', () => {
 
 test('zorluk eğrisi büyür', () => {
   assert.ok(difficultyFor(1).w * difficultyFor(1).h < difficultyFor(60).w * difficultyFor(60).h);
-  assert.equal(difficultyFor(10).dockSize, 4);
-  assert.equal(difficultyFor(11).dockSize, 5);
+  assert.equal(difficultyFor(1).dockSize, 5);
+  assert.equal(difficultyFor(11).dockSize, 4);
+  assert.equal(difficultyFor(20).dockSize, 3);
   assert.ok([30, 31, 32, 33].some((n) => levelFor(n).vehicles.some((v) => v.kind === 'truck')));
   assert.ok(levelFor(1).vehicles.length <= 5);
 });
@@ -241,4 +244,23 @@ test('engeller seviyelerde doğru yerde başlıyor ve çözüm geçerli kalıyor
     assert.equal(s.status, 'won', lvl.id);
   }
   assert.ok(b > 100 && l > 80 && v > 40, `${b} ${l} ${v}`);
+});
+
+test('park yeri: en fazla 5; kilitler reklam ve elmas', () => {
+  assert.deepEqual(dockLocks(5), []);
+  assert.deepEqual(dockLocks(4), ['ad']);
+  assert.deepEqual(dockLocks(3), ['ad', 'gem']);
+  assert.deepEqual(dockLocks(3, ['gem']), ['ad']);
+  let s = initialState(levelFor(11));
+  s = addDockSlot(levelFor(11), addDockSlot(levelFor(11), s));
+  assert.equal(s.dock.length, 5);
+  assert.equal(withDockSize(initialState(levelFor(11)), 5).dock.length, 5);
+});
+
+test('1000 seviyenin hepsi açık yerlerle çözülebilir', () => {
+  for (let n = 1; n <= 1000; n++) {
+    const lvl = levelFor(n);
+    assert.ok(lvl.par < lvl.dockSize || n <= 3, `${lvl.id}: boş yer kalmıyor`);
+    assert.equal(playIntended(lvl).status, 'won', lvl.id);
+  }
 });

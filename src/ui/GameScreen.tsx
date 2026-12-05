@@ -18,6 +18,10 @@ import Decor from './game/Decor';
 import { playAmbience, stopAmbience } from '../game/sound';
 import {
   addDockSlot,
+  DOCK_MAX,
+  DockLock,
+  dockLocks,
+  withDockSize,
   boardOne,
   capOf,
   Dir,
@@ -54,7 +58,7 @@ import { Booster, boosterName, ECONOMY } from '../core/monetization';
 import { Key, t } from '../i18n';
 import { COLORS, SYMBOLS, UI } from '../game/palette';
 import { Progress, SPEED_MS, todayUTC, trustedNow } from '../game/storage';
-import { spendLife } from '../core/lives';
+import { addLives, MAX_LIVES, settleLives, spendLife } from '../core/lives';
 import { infiniteLivesActive, payContinue } from '../game/economy';
 import { GEM_COST, GEM_REWARD } from '../core/prices';
 import { LivesPanel, LivesPill } from './Lives';
@@ -197,6 +201,9 @@ export default function GameScreen(props: Props) {
   const [craneMode, setCraneMode] = useState(false);
   const [doubled, setDoubled] = useState(false);
   const [adBusy, setAdBusy] = useState(false);
+  /** Bu seviyede açılan kilitli park yerleri (seviyeden çıkana kadar açık kalır) */
+  const [opened, setOpened] = useState<DockLock[]>([]);
+  const [askSlot, setAskSlot] = useState<DockLock | null>(null);
   const [wonCoins, setWonCoins] = useState(0);
   // Öğretici: 0 dokun · 1 biniş · 2 önü kapalı · 3 durak sınırı · -1 bitti
   const [tut, setTut] = useState(props.tutorial ? 0 : -1);
@@ -219,13 +226,18 @@ export default function GameScreen(props: Props) {
 
   // Yerleşim: durak, otopark, güçlendiriciler ve alt banner alanı her ekrana sığar
   const availW = width - 24 - 4 - ROAD * 2;
-  const bannerH = 52 * k;
-  const slotW = Math.min(68 * k, Math.floor((width - 24 - 20 - (s.dock.length - 1) * 6) / s.dock.length));
+  const bannerH = 54;
+  const slotW = Math.min(68 * k, Math.floor((width - 24 - 20 - (DOCK_MAX - 1) * 6) / DOCK_MAX));
   // Durakta araçlar dik durur (burnu yukarı): koltuklar net seçilsin ama güçlendiricilere yer kalsın
   const dockCarLen = Math.round(Math.min(64 * k, (slotW - 6) * 1.15));
   const slotH = dockCarLen + 18 * k;
   const reservedH = (46 + 130 + 26 + (props.newCar ? 56 : 0) + 64 + bannerH) * k;
-  const availH = Math.max(168, Math.min(height * 0.42, height - reservedH - ROAD * 2));
+  // Ölçüm gelince otopark kalan boşluğa sığar: altındaki ödül kartı ve güçlendiriciler hiç taşmaz
+  const [rootH, setRootH] = useState(0);
+  const [lotTop, setLotTop] = useState(0);
+  const [belowH, setBelowH] = useState(0);
+  const fitH = rootH && lotTop && belowH ? rootH - lotTop - belowH - ROAD * 2 - 6 : height - reservedH - ROAD * 2;
+  const availH = Math.max(140, Math.min(height * 0.42, fitH));
   const cs = Math.max(20, Math.min(k > 1 ? 74 : 44, Math.floor(Math.min(availW / level.w, availH / level.h))));
   const lotW = cs * level.w;
   const lotH = cs * level.h;
@@ -444,7 +456,7 @@ export default function GameScreen(props: Props) {
     return false;
   };
 
-  const onVehicle = (v: Vehicle) => {
+  const onVehicle = (v: Vehicle, auto = false) => {
     if (busy || s.status !== 'playing') return;
     if (tutTarget !== null && v.id !== tutTarget) {
       setBump({ id: v.id, start: Date.now() });
@@ -479,7 +491,8 @@ export default function GameScreen(props: Props) {
     const tapY = ROAD + (v.y + (v.dir === 'up' || v.dir === 'down' ? lenOf(v) / 2 : 0.5)) * cs;
     setTapRing({ x: tapX, y: tapY, color: COLORS[v.color] ?? '#FF4FA3', start: tNow });
 
-    setHistory((h) => [...h, s]);
+    // Otomatik giden son araç geçmişe yazılmaz: geri al, bir önceki hamleyi geri alır
+    if (!auto) setHistory((h) => [...h, s]);
     setCraneMode(false);
     freeCrane.current = false;
     setHintId(null);
@@ -493,10 +506,21 @@ export default function GameScreen(props: Props) {
     feel('slide');
   };
 
+  // Otoparkta tek araç kalınca ve yolu açıksa kendiliğinden çıkar
+  useEffect(() => {
+    if (busy || s.status !== 'playing' || s.lot.length !== 1) return;
+    if (tut >= 0 || introOpen || confirmExit || needLife || askSlot) return;
+    const v = s.lot[0];
+    if (freeSlots(s) === 0 || !canExit(level, s, v)) return;
+    const id = setTimeout(() => onVehicle(v, true), 300);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s, busy, tut, introOpen, confirmExit, needLife, askSlot]);
+
   const undo = () => {
     if (busy || history.length === 0) return;
     if (!spend('undo')) return;
-    setS(history[history.length - 1]);
+    setS(withDockSize(history[history.length - 1], level.dockSize + opened.length));
     setHistory((h) => h.slice(0, -1));
     setHintId(null);
     setCraneMode(false);
@@ -531,7 +555,7 @@ export default function GameScreen(props: Props) {
   };
 
   const resetLevel = () => {
-    setS(initialState(level));
+    setS(withDockSize(initialState(level), level.dockSize + opened.length));
     setHistory([]);
     setHintId(null);
     setCraneMode(false);
@@ -560,10 +584,39 @@ export default function GameScreen(props: Props) {
     setMessage(craneMode ? null : t('game.craneHint'));
   };
 
+  // Kilitli park yerleri: reklamla ya da elmasla açılır
+  const locks = dockLocks(level.dockSize, opened);
+  const openSlot = (kind: DockLock) => {
+    usedHelp.current = true;
+    setOpened((o) => [...o, kind]);
+    setS((cur) => addDockSlot(level, cur));
+  };
+
+  /** Güçlendirici (envanter ya da coin): reklamlı kilitlerden birini açar */
   const extraSlot = () => {
-    if (busy || s.status !== 'playing') return;
+    if (busy || s.status === 'won' || !locks.includes('ad')) return;
     if (!spend('extraSlot')) return;
-    setS(addDockSlot(level, s));
+    openSlot('ad');
+  };
+
+  const unlockByAd = async () => {
+    if (adBusy || !locks.includes('ad')) return;
+    setAdBusy(true);
+    const ok = await money.watchAd('dock_slot');
+    setAdBusy(false);
+    setAskSlot(null);
+    if (!ok) return;
+    track({ name: 'booster_used', kind: 'extraSlot', source: 'ad' });
+    openSlot('ad');
+  };
+
+  const unlockByGems = () => {
+    if (!locks.includes('gem')) return;
+    setAskSlot(null);
+    if (progress.gems < GEM_COST.continue) return money.openShop();
+    update((p) => payContinue(p) ?? p);
+    track({ name: 'booster_used', kind: 'extraSlot', source: 'gems' });
+    openSlot('gem');
   };
 
   // Tıkanınca kurtarma
@@ -588,13 +641,10 @@ export default function GameScreen(props: Props) {
       setCraneMode(true);
       setMessage(t('game.craneHint'));
       setS((cur) => reopen(cur));
-    } else {
-      track({ name: 'booster_used', kind: 'extraSlot', source: 'ad' });
-      setS((cur) => addDockSlot(level, cur));
     }
   };
 
-  /** Elmasla devam: +1 yer, seviye başına 1 kez */
+  /** Elmasla devam (VIP ek sabır): seviye başına 1 kez */
   const [gemContinued, setGemContinued] = useState(false);
   const rescueByGems = () => {
     if (gemContinued) return;
@@ -602,14 +652,7 @@ export default function GameScreen(props: Props) {
     update((p) => payContinue(p) ?? p);
     setGemContinued(true);
     usedHelp.current = true;
-    track({ name: 'booster_used', kind: 'extraSlot', source: 'gems' });
-    if (s.reason === 'vip') setS((cur) => extendVip(level, cur, 2));
-    else setS((cur) => addDockSlot(level, cur));
-  };
-
-  const rescueBySpend = () => {
-    if (!spend('extraSlot')) return;
-    setS(addDockSlot(level, s));
+    setS((cur) => extendVip(level, cur, 2));
   };
 
   /** Çıkabilecek araç kalmayınca: vinç seç (dokununca harcanır) */
@@ -621,6 +664,15 @@ export default function GameScreen(props: Props) {
     setCraneMode(true);
     setMessage(t('game.craneHint'));
     setS(reopen(s));
+  };
+
+  const livesNow = settleLives(progress.lives, trustedNow(progress)).count;
+  const lifeByAd = async () => {
+    if (adBusy) return;
+    setAdBusy(true);
+    const ok = await money.watchAd('lives');
+    setAdBusy(false);
+    if (ok) update((p) => ({ ...p, lives: addLives(p.lives, 1, trustedNow(p)) }));
   };
 
   const doubleCoins = async () => {
@@ -658,7 +710,7 @@ export default function GameScreen(props: Props) {
 
   return (
     <SkinCtx.Provider value={skin}>
-      <Pressable style={[styles.root, { backgroundColor: theme.sky ?? theme.bg }]} onPress={skipBoarding} disabled={!boarding}>
+      <Pressable style={[styles.root, { backgroundColor: theme.sky ?? theme.bg }]} onPress={skipBoarding} disabled={!boarding} onLayout={(e) => setRootH(e.nativeEvent.layout.height)}>
         <Decor decor={theme.decor ?? 'clouds'} calm={progress.asmr === 'calm'} />
         <View style={styles.header}>
           <Pressable onPress={exit} hitSlop={12} disabled={busy} style={styles.headerSide}>
@@ -724,6 +776,19 @@ export default function GameScreen(props: Props) {
                 </View>
               );
             })}
+            {locks.map((kind, i) => (
+              <Pressable
+                key={`lock${i}`}
+                disabled={busy || s.status !== 'playing'}
+                onPress={() => setAskSlot(kind)}
+                style={[styles.slot, styles.slotLocked, { width: slotW, height: slotH }]}
+                accessibilityRole="button"
+                accessibilityLabel={t('game.slotTitle')}
+              >
+                <Image source={ICONS.lock} style={{ width: 20, height: 20 }} />
+                <Text style={styles.slotLockText}>{kind === 'ad' ? '▶' : `💎${GEM_COST.continue}`}</Text>
+              </Pressable>
+            ))}
             {leaving.map((l) => {
               const elapsed = now - l.start;
               const k = Math.min(1, elapsed / LEAVE_MS);
@@ -768,7 +833,7 @@ export default function GameScreen(props: Props) {
         )}
 
         {/* Otopark: pastel asfalt, beyaz 3pt çerçeve, köşe 22 */}
-        <View style={{ alignSelf: 'stretch', alignItems: 'center', backgroundColor: theme.board, borderRadius: 22, borderWidth: 3, borderColor: '#FFFFFF', shadowColor: UI.shadow, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 1, shadowRadius: 0, overflow: 'hidden' }}>
+        <View onLayout={(e) => setLotTop(e.nativeEvent.layout.y)} style={{ alignSelf: 'stretch', alignItems: 'center', backgroundColor: theme.board, borderRadius: 22, borderWidth: 3, borderColor: '#FFFFFF', shadowColor: UI.shadow, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 1, shadowRadius: 0, overflow: 'hidden' }}>
         <View style={{ width: lotW + ROAD * 2, height: lotH + ROAD * 2 }}>
           <View style={{ position: 'absolute', left: ROAD, top: ROAD, width: lotW, height: lotH, backgroundColor: theme.board }}>
             {/* Satır çizgileri */}
@@ -938,6 +1003,9 @@ export default function GameScreen(props: Props) {
         </View>
         </View>
 
+        <View style={{ flex: 1 }} />
+
+        <View onLayout={(e) => setBelowH(e.nativeEvent.layout.height)}>
         {props.newCar && s.status !== 'won' && (() => {
           // Kilitli ödül: yolcular bindikçe çubuk dolar; seviye bitince kilit açılır
           const total = level.queue.length;
@@ -945,7 +1013,7 @@ export default function GameScreen(props: Props) {
           return (
             <View style={styles.prize}>
               <View>
-                <CarArt model={props.newCar} width={96} silhouette />
+                <CarArt model={props.newCar} width={72} silhouette />
                 <Image source={ICONS.lock} style={styles.prizeLock} />
               </View>
               <View style={{ flex: 1, gap: 6 }}>
@@ -959,18 +1027,14 @@ export default function GameScreen(props: Props) {
           );
         })()}
 
-        <View style={{ flex: 1 }} />
-
         <View style={styles.toolbar}>
           <Tool icon="↶" label={boosterName('undo')} badge={boosterBadge('undo')} disabled={history.length === 0 || busy || s.status === 'won'} onPress={undo} />
           <Tool icon="💡" label={boosterName('hint')} badge={boosterBadge('hint')} disabled={busy || s.status !== 'playing'} onPress={askHint} />
           <Tool icon="🏗" label={boosterName('crane')} badge={boosterBadge('crane')} active={craneMode} disabled={busy || s.status !== 'playing'} onPress={toggleCrane} />
-          <Tool icon="＋" label={boosterName('extraSlot')} badge={boosterBadge('extraSlot')} disabled={busy || s.status !== 'playing'} onPress={extraSlot} />
+          <Tool icon="＋" label={boosterName('extraSlot')} badge={boosterBadge('extraSlot')} disabled={busy || s.status !== 'playing' || !locks.includes('ad')} onPress={extraSlot} />
           <Tool icon="↻" label={t('game.restart')} disabled={busy} onPress={restart} />
         </View>
-
-        {/* Alt banner reklam alanı için ayrılmış boşluk */}
-        <View style={{ height: bannerH }} />
+        </View>
 
         {introOpen && (
           <Overlay>
@@ -1034,11 +1098,11 @@ export default function GameScreen(props: Props) {
               </View>
             )}
             {wonCoins > 0 && <WonCoins text={t('game.reward', { n: doubled ? wonCoins * 2 : wonCoins })} amount={wonCoins} />}
-            <Btn label={props.nextLabel} primary disabled={adBusy} onPress={onNext} />
-            {props.extraWinAction && <Btn label={props.extraWinAction.label} onPress={() => props.extraWinAction!.onPress(winResult())} />}
             {wonCoins > 0 && !doubled && money.rewardedAvailable() && (
               <Btn label={t('game.adDouble', { n: wonCoins * 2 })} gold loading={adBusy} onPress={doubleCoins} />
             )}
+            <Btn label={props.nextLabel} primary disabled={adBusy} onPress={onNext} />
+            {props.extraWinAction && <Btn label={props.extraWinAction.label} onPress={() => props.extraWinAction!.onPress(winResult())} />}
             {props.nextLabel !== t('common.home') && <TextLink label={t('common.home')} onPress={props.onExit} />}
           </Overlay>
         )}
@@ -1050,19 +1114,23 @@ export default function GameScreen(props: Props) {
               {s.reason === 'vip' ? t('game.stuckVip') : s.reason === 'noMove' ? t('game.stuckNoMove') : t('game.stuckFull')}
             </Text>
             <View style={{ height: 8 }} />
-            {canRescueAd && (
-              <Btn
-                label={s.reason === 'vip' ? t('game.rescueVipAd') : s.reason === 'noMove' ? t('game.rescueCraneAd') : t('game.rescueAd')}
-                gold
-                loading={adBusy}
-                onPress={rescueByAd}
-              />
+            {s.reason !== 'full' && canRescueAd && (
+              <Btn label={s.reason === 'vip' ? t('game.rescueVipAd') : t('game.rescueCraneAd')} gold loading={adBusy} onPress={rescueByAd} />
             )}
-            {!gemContinued && s.reason !== 'noMove' && (
-              <Btn label={`💎  ${t('game.continueGems', { n: GEM_COST.continue })}`} primary onPress={rescueByGems} />
+            {s.reason === 'full' && locks.includes('ad') && money.rewardedAvailable() && (
+              <Btn label={t('game.rescueAd')} gold loading={adBusy} onPress={unlockByAd} />
             )}
-            {s.reason === 'full' && (
-              <Btn label={t('game.rescueSpend', { cost: boosterLabel('extraSlot') })} onPress={rescueBySpend} />
+            {s.reason === 'full' && locks.includes('gem') && (
+              <Btn label={`💎  ${t('game.continueGems', { n: GEM_COST.continue })}`} primary onPress={unlockByGems} />
+            )}
+            {s.reason === 'vip' && !gemContinued && (
+              <Btn label={`💎  ${t('game.vipGems', { n: GEM_COST.continue })}`} primary onPress={rescueByGems} />
+            )}
+            {s.reason === 'full' && locks.includes('ad') && (
+              <Btn label={t('game.rescueSpend', { cost: boosterLabel('extraSlot') })} onPress={extraSlot} />
+            )}
+            {props.lifeCost !== false && !props.tutorial && livesNow < MAX_LIVES && money.rewardedAvailable() && (
+              <Btn label={t('lives.ad')} loading={adBusy} onPress={lifeByAd} />
             )}
             {s.reason === 'noMove' && (
               <Btn label={t('game.rescueCrane', { cost: boosterLabel('crane') })} primary onPress={rescueByCrane} />
@@ -1070,6 +1138,19 @@ export default function GameScreen(props: Props) {
             <Btn label={t('game.undoCost', { cost: boosterLabel('undo') })} onPress={undo} />
             <Btn label={`${t('game.restartFull')}${props.lifeCost !== false && !props.tutorial ? '  ·  -1 ❤' : ''}`} onPress={restart} />
             <TextLink label={t('common.home')} onPress={exit} />
+          </Overlay>
+        )}
+        {askSlot && (
+          <Overlay>
+            <Text style={styles.overTitle}>{t('game.slotTitle')}</Text>
+            <Text style={styles.overSub}>{askSlot === 'ad' && !money.rewardedAvailable() ? t('game.adNone') : t('game.slotBody')}</Text>
+            <View style={{ height: 8 }} />
+            {askSlot === 'ad' ? (
+              <Btn label={t('game.rescueAd')} gold loading={adBusy} disabled={!money.rewardedAvailable()} onPress={unlockByAd} />
+            ) : (
+              <Btn label={`💎  ${t('game.continueGems', { n: GEM_COST.continue })}`} primary onPress={unlockByGems} />
+            )}
+            <TextLink label={t('common.notNow')} onPress={() => setAskSlot(null)} />
           </Overlay>
         )}
         {confirmExit && (
@@ -1525,6 +1606,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  slotLocked: { borderColor: '#C9D4E5', backgroundColor: '#EEF2F7', gap: 2 },
+  slotLockText: { fontSize: 11, fontWeight: '900', color: UI.dim },
   slotP: { fontSize: 22, fontWeight: '900', opacity: 0.35 },
   info: { color: UI.text, textAlign: 'center', marginVertical: 4, minHeight: 18, fontSize: 14, fontWeight: '600' },
   prize: {

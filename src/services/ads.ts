@@ -6,12 +6,13 @@
 
 import { Platform } from 'react-native';
 import { hasNativeModule } from './native';
+import { TEST_ADS } from '../config';
 
 // Yayına çıkmadan önce AdMob panelinden alınan gerçek kimliklerle değiştir.
 // Geliştirme derlemelerinde her zaman Google'ın test kimlikleri kullanılır.
 const PROD_UNITS = {
-  ios: { interstitial: 'ca-app-pub-XXXXXXXXXXXXXXXX/IOS_INTERSTITIAL', rewarded: 'ca-app-pub-XXXXXXXXXXXXXXXX/IOS_REWARDED' },
-  android: { interstitial: 'ca-app-pub-XXXXXXXXXXXXXXXX/AND_INTERSTITIAL', rewarded: 'ca-app-pub-XXXXXXXXXXXXXXXX/AND_REWARDED' },
+  ios: { interstitial: 'ca-app-pub-XXXXXXXXXXXXXXXX/IOS_INTERSTITIAL', rewarded: 'ca-app-pub-XXXXXXXXXXXXXXXX/IOS_REWARDED', banner: 'ca-app-pub-XXXXXXXXXXXXXXXX/IOS_BANNER' },
+  android: { interstitial: 'ca-app-pub-XXXXXXXXXXXXXXXX/AND_INTERSTITIAL', rewarded: 'ca-app-pub-XXXXXXXXXXXXXXXX/AND_REWARDED', banner: 'ca-app-pub-XXXXXXXXXXXXXXXX/AND_BANNER' },
 };
 
 type Lib = typeof import('react-native-google-mobile-ads');
@@ -36,7 +37,7 @@ function loadLib(): Lib | null {
 }
 
 function units(l: Lib) {
-  if (__DEV__) return { interstitial: l.TestIds.INTERSTITIAL, rewarded: l.TestIds.REWARDED };
+  if (__DEV__ || TEST_ADS) return { interstitial: l.TestIds.INTERSTITIAL, rewarded: l.TestIds.REWARDED, banner: l.TestIds.BANNER };
   return Platform.OS === 'ios' ? PROD_UNITS.ios : PROD_UNITS.android;
 }
 
@@ -109,6 +110,13 @@ export async function showPrivacyOptions(): Promise<void> {
   try {
     await lib.AdsConsent.showPrivacyOptionsForm();
   } catch {}
+}
+
+/** Banner için kütüphane ve birim (reklam izni yoksa ya da gerçek kimlik girilmemişse null) */
+export function bannerSetup(): { lib: Lib; unitId: string } | null {
+  if (!lib || !canRequestAds) return null;
+  const unitId = units(lib).banner;
+  return unitId.includes('XXXX') ? null : { lib, unitId };
 }
 
 /** true = reklam gösterildi. */

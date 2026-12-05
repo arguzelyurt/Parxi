@@ -3,7 +3,7 @@ import { Animated, Easing, Image, Pressable, ScrollView, StyleSheet, View } from
 import { Text } from './Text';
 import { CAR_MODELS, carByKey } from '../core/garage';
 import { isHardLevel } from '../core/generator';
-import { mapOfLevel } from '../core/maps';
+import { mapOfLevel, MAX_LEVEL } from '../core/maps';
 import { GEM_PIGGY } from '../core/prices';
 import { canClaimChest, canClaimMission, MissionState } from '../core/missions';
 import { settleLives } from '../core/lives';
@@ -30,6 +30,11 @@ interface Props {
   onMap(): void;
   onShop(): void;
   onLives(): void;
+  onWheel(): void;
+  onJar(): void;
+  /** Bugünün Günlük Otopark'ı bekliyor */
+  dailyNew: boolean;
+  wheelFree: boolean;
   missions: MissionState;
   weekly: WeeklyState;
   onMissions(): void;
@@ -47,7 +52,7 @@ export default function HomeScreen(p: Props) {
   const { progress } = p;
   const { width } = useLayout();
   const now = useNow(1000);
-  const n = progress.level;
+  const n = Math.min(progress.level, MAX_LEVEL);
   const map = mapOfLevel(n);
   const inMap = Math.max(1, n - map.first);
   const m = p.missions;
@@ -175,6 +180,11 @@ export default function HomeScreen(p: Props) {
           <Pressable onPress={p.onDaily} style={({ pressed }) => [styles.shortcutCard, pressed && { opacity: 0.85 }]}>
             <Image source={ICONS.calendar} style={styles.shortcutIcon} />
             <Text style={styles.shortcutLabel}>{t('home.daily')}</Text>
+            {p.dailyNew && (
+              <View style={styles.notifBadge}>
+                <Text style={styles.notifText}>!</Text>
+              </View>
+            )}
           </Pressable>
 
           {/* Görevler */}
@@ -198,6 +208,19 @@ export default function HomeScreen(p: Props) {
             <Text style={styles.shortcutLabel}>{t('home.chest')}</Text>
           </Pressable>
 
+          {/* Şans Çarkı */}
+          <Pressable onPress={p.onWheel} style={({ pressed }) => [styles.shortcutCard, pressed && { opacity: 0.85 }]}>
+            <Wiggle on={p.wheelFree}>
+              <Image source={ICONS.wheel} style={styles.shortcutIcon} />
+            </Wiggle>
+            <Text style={styles.shortcutLabel}>{p.wheelFree ? t('home.wheelFree') : t('home.wheel')}</Text>
+            {p.wheelFree && (
+              <View style={styles.notifBadge}>
+                <Text style={styles.notifText}>!</Text>
+              </View>
+            )}
+          </Pressable>
+
           {/* Temalar */}
           <Pressable onPress={p.onGarage} style={({ pressed }) => [styles.shortcutCard, pressed && { opacity: 0.85 }]}>
             <View style={styles.themesIconWrap}>
@@ -212,11 +235,11 @@ export default function HomeScreen(p: Props) {
 
         {/* Elmas Kumbarası Kartı (Floxi tarzı) */}
         <Pressable
-          onPress={p.onShop}
+          onPress={p.onJar}
           style={({ pressed }) => [styles.piggyCard, pressed && { opacity: 0.9 }]}
         >
           <View style={styles.piggyIconWrap}>
-            <Text style={{ fontSize: 24 }}>🐷</Text>
+            <Image source={ICONS.jar} style={{ width: 40, height: 40 }} />
           </View>
           <View style={{ flex: 1, gap: 4 }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>

@@ -350,7 +350,18 @@ def i_trade(cv):
     cv.drawLine(60, 100, 140, 100, ar); cv.drawLine(120, 80, 140, 100, ar); cv.drawLine(120, 120, 140, 100, ar)
 
 
+def i_jar(cv):
+    shadow(cv, 100, 188, 62, 8)
+    shape(cv, rr(34, 58, 166, 182, 40), '#9FE3F5', 58, 182, w=6)
+    for x, y, r, c in ((74, 148, 24, '#4FA3FF'), (128, 150, 22, '#B04CFF'), (102, 118, 22, '#FF4D9A'), (66, 112, 15, '#3BCE7A'), (138, 112, 16, '#4FA3FF')):
+        shape(cv, poly([(x - r * .6, y - r * .7), (x + r * .6, y - r * .7), (x + r, y - r * .15), (x, y + r * .85), (x - r, y - r * .15)]), c, y - r, y + r, w=4)
+    shine(cv, 45, 80, 56, 148, 6)
+    shape(cv, rr(46, 28, 154, 64, 14), '#FFC400', 28, 64, w=6)
+    cv.drawRRect(skia.RRect.MakeRectXY(skia.Rect(78, 40, 122, 50), 5, 5), P(Color=hx(INK)))
+
+
 ICONS = {
+    'jar': i_jar,
     'missions': i_clipboard, 'passenger': i_person, 'people': i_people, 'parking': i_parking,
     'car': i_car, 'bus': i_bus, 'truck': i_truck, 'star': i_star, 'bolt': i_bolt, 'shield': i_shield,
     'calendar': i_calendar, 'flag': i_flag, 'chest': i_chest, 'coin': i_coin, 'heart': i_heart, 'lock': i_lock,

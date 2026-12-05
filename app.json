@@ -8,7 +8,7 @@
     "userInterfaceStyle": "light",
     "backgroundColor": "#DFF3FF",
     "ios": {
-      "buildNumber": "9",
+      "buildNumber": "14",
       "supportsTablet": true,
       "requireFullScreen": true,
       "bundleIdentifier": "com.parxi.game",
@@ -25,7 +25,7 @@
     "android": {
       "package": "com.parxi.game",
       "adaptiveIcon": {
-        "backgroundColor": "#DFF3FF",
+        "backgroundColor": "#1FB4FC",
         "foregroundImage": "./assets/android-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false,

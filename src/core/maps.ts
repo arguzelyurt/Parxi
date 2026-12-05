@@ -1,5 +1,4 @@
-// Harita ilerlemesi. Seviyeler haritalara bölünür; her harita bir öncekinden bir seviye uzun:
-// 1. harita 10 seviye, 2. harita 11, … 5. harita 60. seviyede biter. Harita tamamlanınca ödül verilir,
+// Harita ilerlemesi. 1000 seviye 20 haritaya bölünür; haritalar 20 seviyeden 65 seviyeye uzar. Harita tamamlanınca ödül verilir,
 // ödül harita ilerledikçe büyür. Saf mantık (test edilir).
 
 import type { Booster } from './monetization';
@@ -46,25 +45,28 @@ const BASE: { key: string; icon: string; color: string }[] = [
   { key: 'zirve', icon: '🏔️', color: '#F2C94C' },
 ];
 
-/** Ekranda gösterilen harita sayısı (sonrası güncellemelerde) */
 export const MAP_COUNT = BASE.length;
 
-export const mapSize = (index: number): number => 10 + index;
+/** Haritaların seviye sayıları (park yeri sırası 5'li olduğu için 5'in katları); toplam 1000 */
+const SIZES = [20, 25, 30, 35, 40, 45, 50, 50, 50, 55, 55, 55, 60, 60, 60, 60, 60, 60, 65, 65];
+export const MAX_LEVEL = SIZES.reduce((a, b) => a + b, 0);
 
-/** index. haritanın ilk seviyesi: 1 + (10 + 11 + … ) */
-export const mapFirst = (index: number): number => 1 + index * 10 + (index * (index - 1)) / 2;
+export const mapSize = (index: number): number => SIZES[index];
+
+/** index. haritanın ilk seviyesi */
+export const mapFirst = (index: number): number => SIZES.slice(0, index).reduce((a, b) => a + b, 1);
 
 export function mapAt(index: number): MapInfo {
-  const b = BASE[index % BASE.length];
+  const b = BASE[index];
   const first = mapFirst(index);
   const size = mapSize(index);
   return { index, key: b.key, icon: b.icon, color: b.color, first, last: first + size - 1, size };
 }
 
-/** Seviyenin bulunduğu harita */
+/** Seviyenin bulunduğu harita (oyun bitmişse son harita) */
 export function mapOfLevel(level: number): MapInfo {
   let i = 0;
-  while (mapAt(i).last < level) i++;
+  while (i < MAP_COUNT - 1 && mapAt(i).last < level) i++;
   return mapAt(i);
 }
 
