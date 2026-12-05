@@ -9,8 +9,7 @@
     "backgroundColor": "#DFF3FF",
     "ios": {
       "buildNumber": "15",
-      "supportsTablet": true,
-      "requireFullScreen": true,
+      "supportsTablet": false,
       "bundleIdentifier": "com.parxi.game",
       "config": {
         "usesNonExemptEncryption": false
@@ -19,8 +18,7 @@
         "ITSAppUsesNonExemptEncryption": false,
         "CFBundleAllowMixedLocalizations": true
       },
-      "googleServicesFile": "./GoogleService-Info.plist",
-      "usesAppleSignIn": false
+      "googleServicesFile": "./GoogleService-Info.plist"
     },
     "android": {
       "package": "com.parxi.game",

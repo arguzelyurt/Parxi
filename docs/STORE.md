@@ -5,11 +5,11 @@ Uygulama Türkçe ve İngilizce. Telefonun dili Türkçe ise Türkçe, değilse 
 Görseller `store/` klasöründe:
 - `store/ios-6.7-en/`, `store/ios-6.7/` → İngilizce ve Türkçe, 6'şar ekran görüntüsü, 1290×2796 (App Store'da 6,9"/6,7" yuvası)
 - `store/android-en/`, `store/android/` → İngilizce ve Türkçe, 6'şar ekran görüntüsü 1080×2160 + `feature-graphic-1024x500.png`; `store/android/play-icon-512.png`
-- `store/ipad-13-en/`, `store/ipad-13/` → iPad için İngilizce ve Türkçe, 5'er ekran görüntüsü 2064×2752 (App Store'da 13" iPad yuvası; uygulama iPad'i desteklediği için zorunlu)
+- `store/ipad-13*` kullanılmıyor: uygulama şimdilik yalnız iPhone
 
 Gizlilik politikası: https://arguzelyurt.github.io/Parxi/privacy/
 
-**Yaş sınırı uyarısı:** Parayla alınan elmas coin'e, coin de rastgele sandığa dönüşebiliyor; başlangıç paketinde bilet de var. Anketlerde "ücretli rastgele ödül" evet işaretlenmeli. Bu yol açık kalırsa aşağıdaki 4+ / PEGI 3 beklentisi geçerli değildir (PEGI varsayılanı 16).
+**Yaş sınırı:** Sandık sistemi duruyor (parayla alınan elmas → coin → rastgele sandık). Anketlerde "ücretli rastgele ödül" **evet** işaretlenir; Google Play / PEGI beklentisi 16. Apple sınıfını anket sonucu belirler.
 
 **Reklam:** Yalnız banner ve ödüllü video; geçiş reklamı kullanılmıyor.
 
@@ -25,7 +25,7 @@ Gizlilik politikası: https://arguzelyurt.github.io/Parxi/privacy/
 | Subtitle | Park, board, hit the road | 25/30 |
 | Keywords | car,bus,parking,jam,traffic,color,match,sort,puzzle,brain,logic,pixel,daily,offline,seat | 88/100 |
 | Category | Games → Puzzle (secondary: Casual) | |
-| Age rating | 4+ | |
+| Age rating | Anket sonucu | |
 
 **Promotional text:**
 Free the cars, fill the seats, send everyone on their way. Collect 22 pixel cars as you go, from a tiny hatchback to a golden supercar.
@@ -99,7 +99,7 @@ Plays offline. No account needed.
 | Alt başlık | Park et, bindir, yola çık | 25/30 |
 | Anahtar kelimeler | araba,otobüs,otopark,trafik,park,renk,eşleştirme,sıralama,bulmaca,zeka,mantık,piksel,günlük | 91/100 |
 | Kategori | Oyunlar → Bulmaca (ikincil: Gündelik) | |
-| Yaş sınırı | 4+ (şiddet, korku, kumar yok; reklam ve uygulama içi satın alma var) | |
+| Yaş sınırı | Anket sonucu (reklam, uygulama içi satın alma, ücretli rastgele ödül var) | |
 | Fiyat | Ücretsiz | |
 | Gizlilik politikası URL'si | src/config.ts → PRIVACY_URL (herkese açık olmalı) | |
 
@@ -156,7 +156,7 @@ Ekranın altında küçük bir reklam şeridi bulunur. Aniden açılan tam ekran
 | Tam açıklama | App Store açıklamasıyla aynı | ≤4000 |
 | Kategori | Oyun → Bulmaca | |
 | Etiketler | Bulmaca, Gündelik, Tek oyunculu, Çevrimdışı | |
-| İçerik derecelendirmesi | IARC anketi: şiddet/korku/kumar yok → beklenen PEGI 3 / Herkes | |
+| İçerik derecelendirmesi | IARC anketi: ücretli rastgele ödül evet → beklenen PEGI 16 |
 | Hedef kitle | 13 yaş ve üzeri (çocuklara yönelik değil; "Aileler" programı dışında kalmak için) | |
 | Reklam içeriyor | Evet | |
 | Uygulama içi satın alma | Evet | |
