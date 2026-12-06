@@ -8,7 +8,7 @@
     "userInterfaceStyle": "light",
     "backgroundColor": "#DFF3FF",
     "ios": {
-      "buildNumber": "16",
+      "buildNumber": "18",
       "supportsTablet": false,
       "bundleIdentifier": "com.parxi.game",
       "config": {
@@ -42,8 +42,8 @@
       [
         "react-native-google-mobile-ads",
         {
-          "androidAppId": "ca-app-pub-3940256099942544~3347511713",
-          "iosAppId": "ca-app-pub-2323188449867187~4681032210",
+          "androidAppId": "ca-app-pub-4834249348009030~4529949434",
+          "iosAppId": "ca-app-pub-4834249348009030~3799321694",
           "delayAppMeasurementInit": true,
           "userTrackingUsageDescription": "Used to show ads that are more relevant to you. If you say no, the game works exactly the same.",
           "skAdNetworkItems": [
