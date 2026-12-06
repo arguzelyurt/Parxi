@@ -68,6 +68,8 @@ export interface Progress {
   accountPrompted: boolean;
   /** Garajda seçilen, ana sayfada duran araba */
   favoriteCar: string;
+  /** Koleksiyon hedeflerinden alınanlar (araba sayısı) */
+  garageClaimed: number[];
   /** 1. seviyedeki öğretici bitti mi */
   tutorialDone: boolean;
   /** Tanıtım kartı gösterilen engeller */
@@ -148,6 +150,7 @@ export const defaultProgress = (): Progress => ({
   cloudSyncedAt: 0,
   accountPrompted: false,
   favoriteCar: CAR_MODELS[0].key,
+  garageClaimed: [],
   tutorialDone: false,
   seenIntro: [],
   mapsClaimed: [],
@@ -221,6 +224,7 @@ function parseProgress(raw: string): Progress {
   }
   if (!Array.isArray(p.seenIntro)) p.seenIntro = [];
   if (!Array.isArray(p.mapsClaimed)) p.mapsClaimed = [];
+  if (!Array.isArray(p.garageClaimed)) p.garageClaimed = [];
   if (!Array.isArray(p.setsClaimed)) p.setsClaimed = [];
   p.gift = { ...d.gift, ...saved.gift };
   if (!saved.lives || typeof saved.lives.count !== 'number') p.lives = d.lives;

@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
-import { Animated, Easing, Image, Pressable, StyleSheet, View } from 'react-native';
+import { Animated, Easing, Image, Pressable, Share, StyleSheet, View } from 'react-native';
 import { Text } from './Text';
 import { useLayout } from './layout';
 import { feel } from '../game/feel';
@@ -73,13 +73,14 @@ import { track } from '../services/analytics';
 import CarArt from './CarArt';
 import { HIDDEN_IMAGES, VEHICLE_IMAGES } from '../game/vehicleImages';
 import { carName } from './GarageScreen';
+import { carByKey, CAR_MODELS, SPECIAL_CARS, unlockedCars } from '../core/garage';
 import { CABIN, DOCK_THICKEN, seatGrid } from '../game/cabin';
 
 const ROAD = 8; // otoparkın etrafındaki yol
 const EXIT_MS = 480; // aracın otoparktan çıkışı ve durağa girişi (hızlı ve akıcı)
 const LEAVE_MS = 700; // dolan aracın duraktan ayrılışı (smoothstep y -> -90)
 const BUMP_MS = 260; // önü kapalıyken sarsılma
-const NOTE_NAMES = ['Do', 'Re', 'Mi', 'Sol', 'La', "Do'"];
+const NOTE_KEYS = ['game.note0', 'game.note1', 'game.note2', 'game.note3', 'game.note4', 'game.note5'] as const;
 
 
 export interface MonetizationApi {
@@ -329,7 +330,7 @@ export default function GameScreen(props: Props) {
       const targetX = targetSlot * (slotW + 6) + slotW / 2;
       const targetY = 190;
       if (progress.asmr !== 'calm') {
-        setNoteLabel({ text: NOTE_NAMES[note], x: targetX + 18, y: targetY - 14, start: tNow });
+        setNoteLabel({ text: t(NOTE_KEYS[note]), x: targetX + 18, y: targetY - 14, start: tNow });
       }
 
       const passengerColor = level.queue[s.qi] ?? 0;
@@ -739,13 +740,17 @@ export default function GameScreen(props: Props) {
         </View>
 
         {/* Durak: beyaz kart, köşe 24, üstte krem sıra alanı, altta araç yerleri */}
-        <View style={[styles.dock, { backgroundColor: '#FFFFFF', borderColor: '#EEF2F6' }]}>
+        <View style={[styles.dock, { backgroundColor: stopSkin.rail ?? '#FFFFFF', borderColor: stopSkin.railEdge ?? '#EEF2F6' }]}>
           {stopSkin.band && <StopBand colors={stopSkin.band} />}
           <View style={[styles.queue, { backgroundColor: '#FFF2CC', marginHorizontal: -10, marginTop: -4, paddingHorizontal: 12, borderTopLeftRadius: 20, borderTopRightRadius: 20 }]}>
             <View style={{ width: 24, height: 46, marginRight: 8, justifyContent: 'center' }}>
-              <View style={{ width: 22, height: 22, borderRadius: 6, backgroundColor: '#2F6BFF', alignItems: 'center', justifyContent: 'center' }}>
-                <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 13, lineHeight: 18 }}>P</Text>
-              </View>
+              {stopSkin.rail ? (
+                <Text style={{ fontSize: 20, lineHeight: 24 }}>{stopSkin.sign}</Text>
+              ) : (
+                <View style={{ width: 22, height: 22, borderRadius: 6, backgroundColor: '#2F6BFF', alignItems: 'center', justifyContent: 'center' }}>
+                  <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 13, lineHeight: 18 }}>P</Text>
+                </View>
+              )}
               <View style={{ width: 3, height: 18, backgroundColor: '#8592AD', marginLeft: 9, marginTop: 1 }} />
             </View>
             {queue.map((c, i) => (
@@ -840,7 +845,10 @@ export default function GameScreen(props: Props) {
             )}
           </View>
         ) : (
-          <Text style={styles.info}>{infoText}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            <CarArt model={carByKey(progress.favoriteCar)} width={40} />
+            <Text style={styles.info}>{infoText}</Text>
+          </View>
         )}
 
         {/* Otopark: pastel asfalt, beyaz 3pt çerçeve, köşe 22 */}
@@ -1068,6 +1076,7 @@ export default function GameScreen(props: Props) {
         )}
         {!busy && s.status === 'won' && (
           <Overlay>
+            <FinishCar model={carByKey(progress.favoriteCar)} width={width} />
             <Text style={styles.overTitle}>{stars === 3 ? t('game.perfect') : t('game.done')}</Text>
             <Text style={styles.stars}>
               {'★'.repeat(stars)}
@@ -1079,6 +1088,15 @@ export default function GameScreen(props: Props) {
                 <Text style={styles.newCarTitle}>🔓 {t('game.newCar')}</Text>
                 <Showcase model={props.newCar} width={200} glow={UI.gold} />
                 <Text style={styles.newCarName}>{carName(props.newCar.key)}</Text>
+                <Pressable
+                  hitSlop={8}
+                  onPress={() =>
+                    props.newCar &&
+                    Share.share({ message: t('garage.shareMsg', { name: carName(props.newCar.key), a: unlockedCars(progress.level).length, b: CAR_MODELS.length + SPECIAL_CARS.length }) }).catch(() => {})
+                  }
+                >
+                  <Text style={styles.inShowcase}>↗ {t('garage.share')}</Text>
+                </Pressable>
                 <Text style={styles.mapChip}>💎 +{GEM_REWARD.newCar}</Text>
                 {progress.favoriteCar === props.newCar.key ? (
                   <Text style={styles.inShowcase}>✓ {t('game.inShowcase')}</Text>
@@ -1721,3 +1739,16 @@ const styles = StyleSheet.create({
   stars: { color: UI.gold, fontSize: 40, letterSpacing: 4 },
 });
 
+
+/** Kazanma ekranında favori araba soldan girip yerine park eder */
+function FinishCar({ model, width }: { model: CarModel; width: number }) {
+  const x = useRef(new Animated.Value(-width)).current;
+  useEffect(() => {
+    Animated.timing(x, { toValue: 0, duration: 900, easing: Easing.out(Easing.cubic), useNativeDriver: true }).start();
+  }, [x]);
+  return (
+    <Animated.View style={{ transform: [{ translateX: x }], alignSelf: 'center' }}>
+      <CarArt model={model} width={110} />
+    </Animated.View>
+  );
+}

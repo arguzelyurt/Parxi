@@ -52,6 +52,7 @@ export function applyPurchase(p: Progress, productId: string, purchaseId: string
       if (!next.owned.includes('theme:lunapark')) {
         next.owned = [...next.owned, 'theme:lunapark'];
       }
+      next.cosmetics = { ...next.cosmetics, theme: 'theme:lunapark' }; // satın alınan tema hemen kullanılır
       break;
   }
   return next;

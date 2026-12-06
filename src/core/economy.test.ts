@@ -205,6 +205,7 @@ function base(over: Partial<Progress>): Progress {
     cloudSyncedAt: 0,
     accountPrompted: false,
     favoriteCar: 'altin',
+    garageClaimed: [],
     tutorialDone: true,
     seenIntro: [],
     mapsClaimed: [],

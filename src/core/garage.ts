@@ -52,3 +52,20 @@ export const carUnlockedAt = (level: number): CarModel | null => (level > 1 ? (C
 
 /** Sıradaki kilitli model */
 export const nextCar = (levelsDone: number): CarModel | null => CAR_MODELS.find((m) => m.level > Math.max(1, levelsDone)) ?? null;
+
+/** Favori arabanın nadirliğine göre seviye coin bonusu (%). Yaygın 0, nadir 3, destansı 6, efsane 10, özel 5. */
+export const carBonusPct = (key: string): number => {
+  const m = carByKey(key);
+  if (m.special) return 5;
+  return m.level < 30 ? 0 : m.level < 100 ? 3 : m.level < 200 ? 6 : 10;
+};
+export const withCarBonus = (coins: number, key: string): number => Math.round(coins * (1 + carBonusPct(key) / 100));
+
+/** Koleksiyon hedefleri: açılan (normal + özel) araba sayısına göre bir kez alınan ödül */
+export const COLLECTION_MILESTONES: { count: number; coins: number; gems: number }[] = [
+  { count: 5, coins: 100, gems: 2 },
+  { count: 10, coins: 250, gems: 5 },
+  { count: 15, coins: 500, gems: 10 },
+  { count: 20, coins: 1000, gems: 20 },
+  { count: 25, coins: 2000, gems: 40 },
+];

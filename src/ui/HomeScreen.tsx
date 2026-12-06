@@ -174,7 +174,7 @@ export default function HomeScreen(p: Props) {
                 />
               )}
               <Text style={[styles.playBtnText, lives === 0 && { color: UI.text }]}>
-                {lives > 0 ? `▶ Oyna · Seviye ${n}` : `❤ ${t('home.noLives')}`}
+                {lives > 0 ? t('home.playLevel', { n }) : `❤ ${t('home.noLives')}`}
               </Text>
             </Pressable>
           </Pop>

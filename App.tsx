@@ -77,7 +77,7 @@ import HomeScreen from './src/ui/HomeScreen';
 import MapScreen from './src/ui/MapScreen';
 import { claimMap, mapCompletedAt, mapOfLevel, MAX_LEVEL, pendingSection } from './src/core/maps';
 import GarageScreen from './src/ui/GarageScreen';
-import { carUnlockedAt } from './src/core/garage';
+import { carUnlockedAt, COLLECTION_MILESTONES, nextCar, withCarBonus } from './src/core/garage';
 import { introFor, Feature } from './src/core/features';
 import MarketScreen, { MarketPage } from './src/ui/MarketScreen';
 import DailyScreen from './src/ui/DailyScreen';
@@ -259,14 +259,14 @@ export default function App() {
         if (n < p.level) {
           const old = p.stars[level.id] ?? 0;
           const gained = Math.max(0, r.stars - old);
-          return { ...earn(p, { coins: gained * ECO.perStar * x2 }, 'replay'), stars: { ...p.stars, [level.id]: Math.max(r.stars, old) } };
+          return { ...earn(p, { coins: withCarBonus(gained * ECO.perStar * x2, p.favoriteCar) }, 'replay'), stars: { ...p.stars, [level.id]: Math.max(r.stars, old) } };
         }
         // Yalnız sıradaki seviye ödül verir ve ilerletir (aynı seviye iki kez ödül vermez).
         if (n !== p.level) return p;
         const m = mapCompletedAt(p.level);
         const car = carUnlockedAt(p.level);
         const nextLevel = p.level + 1;
-        let next: Progress = earn(p, { coins: coinsForLevel(r.stars, !!level.hard) * x2, gems: car ? GEM_REWARD.newCar : 0 }, `level:${p.level}`);
+        let next: Progress = earn(p, { coins: withCarBonus(coinsForLevel(r.stars, !!level.hard) * x2, p.favoriteCar), gems: car ? GEM_REWARD.newCar : 0 }, `level:${p.level}`);
         // Haritanın son seviyesi: harita ödülü (bir kez): coin + elmas + güçlendirici
         if (m) next = claimMap(next, m.index);
         const ev = {
@@ -395,6 +395,10 @@ export default function App() {
         streak: p.daily.streak,
         piggyFull: p.level > ECONOMY.piggy.unlockLevel && p.piggy >= ECONOMY.piggy.cap,
         missionsLeft: missionsLeft(ensureMissions(p.missions, mDay(p))),
+        carLevelsLeft: (() => {
+          const nc = nextCar(p.level - 1);
+          return nc ? { left: nc.level - (p.level - 1), key: nc.key } : null;
+        })(),
       }),
     );
   }, []);
@@ -733,6 +737,13 @@ export default function App() {
                       onShop={() => money.openShop()}
                       onFavorite={(key) => update((p) => ({ ...p, favoriteCar: key }))}
                       onMarket={() => setTab('market')}
+                      onClaimMilestone={(count) =>
+                        update((p) => {
+                          const ms = COLLECTION_MILESTONES.find((x) => x.count === count);
+                          if (!ms || p.garageClaimed.includes(count)) return p;
+                          return { ...earn(p, { coins: ms.coins, gems: ms.gems }, `garage:${count}`), garageClaimed: [...p.garageClaimed, count] };
+                        })
+                      }
                       fresh={garageFresh}
                     />
                   )}
@@ -768,8 +779,11 @@ export default function App() {
                 update={update}
                 money={money}
                 coinsFor={(stars) =>
-                  (replay ? Math.max(0, stars - (progress.stars[level.id] ?? 0)) * ECO.perStar : coinsForLevel(stars, !!level.hard)) *
-                  (coinX2Active(progress, trustedNow(progress)) ? 2 : 1)
+                  withCarBonus(
+                    (replay ? Math.max(0, stars - (progress.stars[level.id] ?? 0)) * ECO.perStar : coinsForLevel(stars, !!level.hard)) *
+                      (coinX2Active(progress, trustedNow(progress)) ? 2 : 1),
+                    progress.favoriteCar,
+                  )
                 }
                 onWin={onLevelWin}
                 newCar={replay ? null : carUnlockedAt(n)}

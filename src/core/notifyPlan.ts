@@ -3,7 +3,7 @@
 // plan baştan kurulur; oyuncu oynamaya devam ettikçe yalnızca en yakın hatırlatma bekler.
 
 import { prevKey } from './daily';
-import { t } from '../i18n';
+import { Key, t } from '../i18n';
 
 export interface NotifyInput {
   now: Date; // yerel saat
@@ -13,6 +13,8 @@ export interface NotifyInput {
   piggyFull: boolean;
   /** Bitirilmemiş görev ödülü var mı */
   missionsLeft: boolean;
+  /** Sıradaki araba kaç seviye uzakta */
+  carLevelsLeft?: { left: number; key: string } | null;
 }
 
 export interface PlannedNotification {
@@ -63,6 +65,15 @@ export function planNotifications(i: NotifyInput): PlannedNotification[] {
 
   if (i.missionsLeft && future(at(i.now, 0, 21))) {
     out.push({ id: 'missions', at: at(i.now, 0, 21), title: t('notif.missionsTitle'), body: t('notif.missionsBody') });
+  }
+
+  if (i.carLevelsLeft && i.carLevelsLeft.left > 0 && i.carLevelsLeft.left <= 2 && future(at(i.now, 1, 18))) {
+    out.push({
+      id: 'car',
+      at: at(i.now, 1, 18),
+      title: t('notif.carTitle'),
+      body: t('notif.carBody', { n: i.carLevelsLeft.left, name: t(`car.${i.carLevelsLeft.key}` as Key) }),
+    });
   }
 
   if (i.piggyFull) out.push({ id: 'piggy', at: at(i.now, 1, 12), title: t('notif.piggyTitle'), body: t('notif.piggyBody') });

@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { Text } from './Text';
 import { useLayout } from './layout';
-import { CAR_MODELS, CarModel, nextCar, SPECIAL_CARS } from '../core/garage';
+import { CAR_MODELS, carBonusPct, CarModel, COLLECTION_MILESTONES, nextCar, SPECIAL_CARS } from '../core/garage';
 import { itemById } from '../core/market';
 import { UI } from '../game/palette';
 import { Progress } from '../game/storage';
@@ -30,6 +30,7 @@ export default function GarageScreen({
   onShop,
   onFavorite,
   onMarket,
+  onClaimMilestone,
   fresh = [],
 }: {
   /** Garaja yeni girmiş, henüz görülmemiş arabalar ("YENİ" rozeti) */
@@ -39,6 +40,7 @@ export default function GarageScreen({
   onFavorite(key: string): void;
   /** Özel arabayı almak için markete git */
   onMarket(): void;
+  onClaimMilestone(count: number): void;
 }) {
   const { width, tablet } = useLayout();
   const cols = tablet ? 3 : 2;
@@ -90,6 +92,29 @@ export default function GarageScreen({
           </Text>
         </View>
         <View style={styles.grid}>{SPECIAL_CARS.map(renderTile)}</View>
+        <View style={[styles.summary, { marginTop: 10 }]}>
+          <Text style={styles.count}>{t('garage.collection')}</Text>
+          <Text style={styles.next}>
+            {open + specialOwned}/{CAR_MODELS.length + SPECIAL_CARS.length}
+          </Text>
+        </View>
+        {COLLECTION_MILESTONES.map((ms) => {
+          const got = progress.garageClaimed.includes(ms.count);
+          const ready = !got && open + specialOwned >= ms.count;
+          return (
+            <View key={ms.count} style={[styles.summary, { opacity: got ? 0.5 : 1 }]}>
+              <Text style={styles.count}>
+                {got ? '✓ ' : ready ? '🎁 ' : '🔒 '}
+                {t('garage.milestone', { n: ms.count })} · {ms.coins}● · {ms.gems}💎
+              </Text>
+              {ready && (
+                <Pressable onPress={() => onClaimMilestone(ms.count)} hitSlop={8}>
+                  <Text style={[styles.next, { color: UI.accent }]}>{t('garage.claim')}</Text>
+                </Pressable>
+              )}
+            </View>
+          );
+        })}
         <Text style={styles.more}>{t('garage.more')}</Text>
       </ScrollView>
       <Sheet visible={!!open_} onClose={() => setOpen(null)}>
@@ -99,6 +124,7 @@ export default function GarageScreen({
             unlocked={isUnlocked(open_)}
             fav={progress.favoriteCar === open_.key}
             left={open_.level - done}
+            owned={open + specialOwned}
             width={width - 96}
             onFavorite={() => {
               onFavorite(open_.key);
@@ -121,6 +147,7 @@ function CarDetail(p: {
   unlocked: boolean;
   fav: boolean;
   left: number;
+  owned: number;
   width: number;
   onFavorite(): void;
   onClose(): void;
@@ -145,7 +172,20 @@ function CarDetail(p: {
             : t('garage.unlockedAt', { n: p.m.level })
           : t('garage.lockedAt', { n: p.m.level, left: p.left })}
       </Text>
+      {p.unlocked && (
+        <Text style={[styles.detailSub, { marginTop: 4 }]}>
+          {carBonusPct(p.m.key) > 0 ? t('garage.bonus', { n: carBonusPct(p.m.key) }) : t('garage.bonusNone')}
+        </Text>
+      )}
       <View style={{ height: 8 }} />
+      {p.unlocked && (
+        <Btn
+          label={'↗ ' + t('garage.share')}
+          onPress={() =>
+            Share.share({ message: t('garage.shareMsg', { name: carName(p.m.key), a: p.owned, b: CAR_MODELS.length + SPECIAL_CARS.length }) }).catch(() => {})
+          }
+        />
+      )}
       {p.unlocked && !p.fav && <Btn label={t('garage.setFavorite')} primary onPress={p.onFavorite} />}
       {!p.unlocked && p.m.special && <Btn label={t('garage.toMarket')} primary onPress={p.onMarket} />}
       {p.unlocked && p.fav && <Text style={[styles.detailSub, { color: UI.accent, marginVertical: 8 }]}>{t('garage.favorite')}</Text>}

@@ -279,6 +279,7 @@ const mockProgress = (over: Partial<Progress> = {}): Progress => ({
   cloudSyncedAt: 0,
   accountPrompted: false,
   favoriteCar: 'klasik',
+  garageClaimed: [],
   tutorialDone: false,
   seenIntro: [],
   mapsClaimed: [],

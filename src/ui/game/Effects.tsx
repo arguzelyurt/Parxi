@@ -5,6 +5,7 @@
 import React, { useEffect, useRef } from 'react';
 import { Animated, Easing, StyleSheet, View } from 'react-native';
 import { Text } from '../Text';
+import { t } from '../../i18n';
 import { COLORS, UI } from '../../game/palette';
 import { PersonView } from '../GameScreen';
 
@@ -132,7 +133,7 @@ export function NoteLabel({ text, x, y, now, start }: { text: string; x: number;
         zIndex: 105,
       }}
     >
-      <Text style={{ fontSize: 12, fontWeight: '900', color: '#D6337F' }}>{text} ♪</Text>
+      <Text style={{ fontSize: 12, fontWeight: '900', color: '#D6337F' }}>{text}</Text>
     </View>
   );
 }
@@ -164,7 +165,7 @@ export function FullBadge({ x, y, now, start }: { x: number; y: number; now: num
         zIndex: 110,
       }}
     >
-      <Text style={{ color: '#1F2A44', fontWeight: '900', fontSize: 14 }}>Doldu!</Text>
+      <Text style={{ color: '#1F2A44', fontWeight: '900', fontSize: 14 }}>{t('game.fullBadge')}</Text>
     </View>
   );
 }
@@ -253,7 +254,7 @@ export function ComboBadge({ count, now, start }: { count: number; now: number; 
           elevation: 5,
         }}
       >
-        <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 17 }}>Süper! x{count}</Text>
+        <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 17 }}>{t('game.combo', { n: count })}</Text>
       </View>
     </View>
   );
