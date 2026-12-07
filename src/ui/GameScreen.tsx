@@ -282,7 +282,7 @@ export default function GameScreen(props: Props) {
       setFullBadge((f) => (f && tNow - f.start > 1300 ? null : f));
       setConfetti((c) => (c && tNow - c.start > 1100 ? null : c));
       setComboBadge((cb) => (cb && tNow - cb.start > 1900 ? null : cb));
-      setFlying((fl) => (fl.some((f) => tNow - f.start > 450) ? fl.filter((f) => tNow - f.start <= 450) : fl));
+      setFlying((fl) => (fl.some((f) => tNow - f.start > 620) ? fl.filter((f) => tNow - f.start <= 620) : fl));
       setDockBounce((db) => (db && tNow - db.start > 200 ? null : db));
       raf = requestAnimationFrame(loop);
     };

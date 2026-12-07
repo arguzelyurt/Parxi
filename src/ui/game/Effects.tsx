@@ -8,6 +8,7 @@ import { Text } from '../Text';
 import { t } from '../../i18n';
 import { COLORS, UI } from '../../game/palette';
 import { PersonView } from '../GameScreen';
+import { useReduceMotion } from '../anim';
 
 export const EASE_SMOOTH = (x: number) => {
   const c = Math.max(0, Math.min(1, x));
@@ -65,7 +66,8 @@ export function DustPuff({ x, y, now, start }: { x: number; y: number; now: numb
   );
 }
 
-// 3. Kavisli Uçan Yolcu (450 ms)
+// 3. Kavisli Uçan Yolcu: hızlı sıçrama (380 ms) + varışta parıltı ve "+1" (toplam 620 ms)
+const FLY_MS = 380;
 export function FlyingPassenger({
   fromX,
   fromY,
@@ -85,27 +87,57 @@ export function FlyingPassenger({
   now: number;
   start: number;
 }) {
-  const elapsed = Math.max(0, Math.min(450, now - start));
-  const k = elapsed / 450;
-  const x = LERP(fromX, toX, k);
-  const arc = Math.sin(k * Math.PI) * 70;
-  const y = LERP(fromY, toY, k) - arc;
-  const scale = LERP(1.25, 0.55, k);
-  const rotate = `${k * 30}deg`;
+  const reduce = useReduceMotion();
+  const el = Math.max(0, now - start);
+  const k = Math.min(1, el / FLY_MS);
+  const x = LERP(fromX, toX, EASE_SMOOTH(k));
+  const arc = Math.sin(k * Math.PI) * 60;
+  const y = LERP(fromY, toY, k * k * 0.4 + k * 0.6) - arc;
+  // havada hafif uzar, sona doğru küçülerek araca girer
+  const stretch = 1 + Math.sin(k * Math.PI) * 0.18;
+  const scale = k < 0.6 ? LERP(1.15, 1.0, k / 0.6) : LERP(1.0, 0.25, EASE_SMOOTH((k - 0.6) / 0.4));
+  const rotate = `${(toX >= fromX ? 1 : -1) * k * 18}deg`;
+  const post = Math.max(0, (el - FLY_MS) / (620 - FLY_MS)); // varış sonrası 0..1
 
   return (
-    <View
-      pointerEvents="none"
-      style={{
-        position: 'absolute',
-        left: x,
-        top: y,
-        transform: [{ scale }, { rotate }],
-        zIndex: 100,
-      }}
-    >
-      <PersonView color={color} size={size} front />
-    </View>
+    <>
+      {k < 1 && (
+        <View
+          pointerEvents="none"
+          style={{ position: 'absolute', left: x, top: y, transform: [{ scale }, { scaleY: stretch }, { rotate }], zIndex: 100 }}
+        >
+          <PersonView color={color} size={size} front />
+        </View>
+      )}
+      {post > 0 && post < 1 && !reduce && (
+        <View pointerEvents="none" style={{ position: 'absolute', left: toX, top: toY, zIndex: 101 }}>
+          {[0, 1, 2, 3, 4, 5].map((i) => {
+            const ang = (i / 6) * Math.PI * 2;
+            const r = 6 + post * 20;
+            return (
+              <View
+                key={i}
+                style={{
+                  position: 'absolute',
+                  left: 14 + Math.cos(ang) * r,
+                  top: 14 + Math.sin(ang) * r,
+                  width: 5,
+                  height: 5,
+                  borderRadius: 3,
+                  backgroundColor: COLORS[color],
+                  borderWidth: 1,
+                  borderColor: '#FFFFFF',
+                  opacity: 1 - post,
+                }}
+              />
+            );
+          })}
+          <Text style={{ position: 'absolute', left: 8, top: -10 - post * 18, fontWeight: '900', fontSize: 14, color: '#FFFFFF', opacity: 1 - post, textShadowColor: 'rgba(0,0,0,0.45)', textShadowRadius: 2 }}>
+            +1
+          </Text>
+        </View>
+      )}
+    </>
   );
 }
 
