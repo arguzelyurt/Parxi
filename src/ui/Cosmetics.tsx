@@ -81,7 +81,7 @@ function Hair({ s, seed }: { s: number; seed: number }) {
   }
 }
 
-export function HeadFront({ skin, s, front, seed }: { skin: RiderSkin; s: number; front?: boolean; seed?: number }) {
+export function HeadFront({ skin, s, front, seed, tone }: { skin: RiderSkin; s: number; front?: boolean; seed?: number; tone?: string }) {
   const ring = front ? { borderWidth: 1.5, borderColor: '#FFFFFF' } : null;
   const eye = (left: number, color = '#1A1D26') => (
     <View style={{ position: 'absolute', top: s * 0.42, left, width: s * 0.14, height: s * 0.14, borderRadius: s, backgroundColor: color }} />
@@ -125,7 +125,14 @@ export function HeadFront({ skin, s, front, seed }: { skin: RiderSkin; s: number
               <View style={tri(s * 0.38, s * 0.36, '#E8B48A')} />
             </View>
           )}
-          <View style={[{ width: s, height: s, borderRadius: skin === 'kedi' || skin === 'kopek' ? s * 0.4 : 3, backgroundColor: SKIN }, ring]} />
+          <View style={[{ width: s, height: s, borderRadius: skin === 'kedi' || skin === 'kopek' ? s * 0.4 : skin === 'klasik' ? s * 0.32 : 3, backgroundColor: skin === 'klasik' && tone ? tone : SKIN }, ring]} />
+          {skin === 'klasik' && seed !== undefined && (
+            <>
+              {eye(s * 0.2)}
+              {eye(s * 0.66)}
+              <View style={{ position: 'absolute', top: s * 0.66, width: s * 0.32, height: s * 0.16, borderBottomLeftRadius: s, borderBottomRightRadius: s, borderBottomWidth: Math.max(1.2, s * 0.07), borderColor: '#1A1D26' }} />
+            </>
+          )}
           {skin === 'klasik' && seed !== undefined && <Hair s={s} seed={seed} />}
           {skin === 'kopek' &&
             [-1, 1].map((d) => (
