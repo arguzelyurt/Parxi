@@ -72,9 +72,9 @@ export const isConsumable = (productId: string): boolean => {
   return (!!key && PRODUCTS[key].type === 'consumable') || productId in LEGACY_PRODUCTS;
 };
 
-/** Başlangıç paketi: 15. seviyeden sonra açılır, 48 saat geçerli. */
+/** (Kaldırıldı) Başlangıç paketi penceresi. */
 export const STARTER_WINDOW_MS = 48 * 3600_000;
-export function starterOfferActive(p: Progress, now: number): boolean {
-  if (p.starterBought || p.starterOfferAt === 0) return false;
-  return now - p.starterOfferAt < STARTER_WINDOW_MS;
+export function starterOfferActive(_p: Progress, _now: number): boolean {
+  // Başlangıç paketi App Store'dan kaldırıldı (ürün yok): teklif gösterilmez.
+  return false;
 }

@@ -46,6 +46,7 @@ import { ChestsPage, GemsPage, PriceTag } from './MarketExtras';
 import type { Reward } from '../core/chests';
 import { ChestKind, gemPriceFor, THEME_PRICES } from '../core/prices';
 import { PRODUCTS } from '../core/monetization';
+import { priceFor as storePriceFor } from '../services/iap';
 import { ICONS } from './icons';
 import { Image } from 'react-native';
 import Decor from './game/Decor';
@@ -578,7 +579,9 @@ function ThemesView(p: {
                       onPress={() => p.onIap('themeLunapark')}
                       style={[styles.themeBtn, { backgroundColor: '#E63946' }]}
                     >
-                      <Text style={[styles.themeBtnText, { color: '#FFFFFF', fontWeight: '900' }]}>[₺ FİYAT]</Text>
+                      <Text style={[styles.themeBtnText, { color: '#FFFFFF', fontWeight: '900' }]}>
+                        {storePriceFor(PRODUCTS.themeLunapark.id, PRODUCTS.themeLunapark.usd)}
+                      </Text>
                     </Pressable>
                   ) : item.free ? (
                     <Pressable onPress={() => p.onEquip(item.id)} style={[styles.themeBtn, { backgroundColor: UI.accent }]}>

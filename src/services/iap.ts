@@ -57,7 +57,9 @@ export async function initIap(h: IapHandlers): Promise<void> {
   );
 
   try {
-    const skus = Object.values(PRODUCTS).map((p) => p.id);
+    const skus = Object.entries(PRODUCTS)
+      .filter(([k]) => k !== 'starter') // mağazadan kaldırıldı
+      .map(([, p]) => p.id);
     const res = await l.fetchProducts({ skus, type: 'in-app' });
     products = ((res ?? []) as { id: string; displayPrice: string; title: string }[]).map((p) => ({
       id: p.id,
@@ -80,6 +82,8 @@ async function refreshOwned(h: IapHandlers) {
 
 export async function buy(productId: string): Promise<void> {
   if (!lib || !connected) throw new Error('store-unavailable');
+  // Ürün mağazadan gelmediyse (App Store'da hazır değil/ağ hatası) ham "SKU not found" yerine anlaşılır hata ver.
+  if (!products.some((p) => p.id === productId)) throw new Error('store-unavailable');
   await lib.requestPurchase({
     request: { apple: { sku: productId }, google: { skus: [productId] } },
     type: 'in-app',
