@@ -228,6 +228,16 @@ export default function GameScreen(props: Props) {
   coinsForRef.current = props.coinsFor;
 
   const busy = !!moving || boarding;
+  // Ekran sallantısı: kalkışta ve girişte çok hafif (hareketi azalt / sakin modda yok)
+  let shakeX = 0;
+  let shakeY = 0;
+  if (moving && !moving.crane && !reduceMotion && progress.asmr !== 'calm') {
+    const e = now - moving.start;
+    const bump = (c: number, w: number) => Math.max(0, 1 - Math.abs(e - c) / w);
+    const a = bump(60, 90) * 2 + bump(EXIT_MS - 60, 90) * 2.5;
+    shakeX = Math.sin(e / 18) * a;
+    shakeY = Math.cos(e / 22) * a * 0.7;
+  }
 
   useEffect(() => {
     track({ name: 'level_start', level: trackId, hard: !!level.hard });
@@ -862,7 +872,7 @@ export default function GameScreen(props: Props) {
         )}
 
         {/* Otopark: pastel asfalt, beyaz 3pt çerçeve, köşe 22 */}
-        <View onLayout={(e) => setLotTop(e.nativeEvent.layout.y)} style={{ alignSelf: 'stretch', alignItems: 'center', backgroundColor: theme.board, borderRadius: 22, borderWidth: 3, borderColor: '#FFFFFF', shadowColor: UI.shadow, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 1, shadowRadius: 0, overflow: 'hidden' }}>
+        <View onLayout={(e) => setLotTop(e.nativeEvent.layout.y)} style={{ transform: [{ translateX: shakeX }, { translateY: shakeY }], alignSelf: 'stretch', alignItems: 'center', backgroundColor: theme.board, borderRadius: 22, borderWidth: 3, borderColor: '#FFFFFF', shadowColor: UI.shadow, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 1, shadowRadius: 0, overflow: 'hidden' }}>
         <View style={{ width: lotW + ROAD * 2, height: lotH + ROAD * 2 }}>
           <View style={{ position: 'absolute', left: ROAD, top: ROAD, width: lotW, height: lotH, backgroundColor: theme.board }}>
             {/* Satır çizgileri */}
@@ -1062,6 +1072,30 @@ export default function GameScreen(props: Props) {
                       />,
                     );
                   });
+                  // turbo alevi: kalkışta aracın arkasında turuncu-sarı alev
+                  if (elapsed < 300) {
+                    const fa = 1 - elapsed / 300;
+                    const fl = (10 + 8 * Math.abs(Math.sin(elapsed / 25))) * (0.6 + fa * 0.4);
+                    [['#FF7A1A', 8, 1], ['#FFD23F', 4, 0.6]].forEach(([col, th, sc], i) => {
+                      const th2 = th as number;
+                      const ln = fl * (sc as number);
+                      fxNodes.push(
+                        <View
+                          key={`flame${i}`}
+                          style={{
+                            position: 'absolute',
+                            left: hor ? (v.dir === 'right' ? curX - ln : curX + n * cs) : curX + cs * 0.5 - th2 / 2,
+                            top: hor ? curY + cs * 0.5 - th2 / 2 : v.dir === 'down' ? curY - ln : curY + n * cs,
+                            width: hor ? ln : th2,
+                            height: hor ? th2 : ln,
+                            borderRadius: 4,
+                            backgroundColor: col as string,
+                            opacity: 0.9 * fa,
+                          }}
+                        />,
+                      );
+                    });
+                  }
                   // girişte parıltı
                   if (elapsed > EXIT_MS - 220) {
                     const fk = Math.min(1, (elapsed - (EXIT_MS - 220)) / 220);
