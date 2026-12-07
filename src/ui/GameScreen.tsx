@@ -182,7 +182,10 @@ export default function GameScreen(props: Props) {
   const { width, height, k } = useLayout();
   const [s, setS] = useState<State>(() => initialState(level));
   const [history, setHistory] = useState<State[]>([]);
-  const [moving, setMoving] = useState<Moving | null>(null);
+  // Aynı anda yoldaki araçlar: ard arda gönderme için birden fazla olabilir
+  const [movers, setMovers] = useState<Moving[]>([]);
+  const inFlight = useRef(0);
+  const moverTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const reduceMotion = useReduceMotion();
   const lastKindRef = useRef<'car' | 'bus' | 'truck'>('car');
   const [boarding, setBoarding] = useState(false);
@@ -227,16 +230,20 @@ export default function GameScreen(props: Props) {
   const coinsForRef = useRef(props.coinsFor);
   coinsForRef.current = props.coinsFor;
 
-  const busy = !!moving || boarding;
+  const busy = movers.length > 0 || boarding;
   // Ekran sallantısı: kalkışta ve girişte çok hafif (hareketi azalt / sakin modda yok)
   let shakeX = 0;
   let shakeY = 0;
-  if (moving && !moving.crane && !reduceMotion && progress.asmr !== 'calm') {
-    const e = now - moving.start;
-    const bump = (c: number, w: number) => Math.max(0, 1 - Math.abs(e - c) / w);
-    const a = bump(60, 90) * 2 + bump(EXIT_MS - 60, 90) * 2.5;
-    shakeX = Math.sin(e / 18) * a;
-    shakeY = Math.cos(e / 22) * a * 0.7;
+  if (movers.length > 0 && !reduceMotion && progress.asmr !== 'calm') {
+    let a = 0;
+    for (const m of movers) {
+      if (m.crane) continue;
+      const e = now - m.start;
+      const bump = (c: number, w: number) => Math.max(0, 1 - Math.abs(e - c) / w);
+      a = Math.max(a, bump(60, 90) * 2 + bump(EXIT_MS - 60, 90) * 2.5);
+    }
+    shakeX = Math.sin(now / 18) * a;
+    shakeY = Math.cos(now / 22) * a * 0.7;
   }
 
   useEffect(() => {
@@ -274,7 +281,7 @@ export default function GameScreen(props: Props) {
 
   // Animasyon saati: yalnızca bir şey hareket ederken çalışır
   const animating =
-    !!moving ||
+    movers.length > 0 ||
     leaving.length > 0 ||
     !!bump ||
     !!tapRing ||
@@ -305,22 +312,18 @@ export default function GameScreen(props: Props) {
     return () => cancelAnimationFrame(raf);
   }, [animating]);
 
-  // Çıkış animasyonu bitince araç durağa geçer, yolcular binmeye başlar
-  useEffect(() => {
-    if (!moving) return;
-    const id = setTimeout(() => {
-      setS(moving.next);
-      setDockBounce({ slot: moving.targetSlot, start: Date.now() });
-      setMoving(null);
-      setBoarding(true);
-    }, EXIT_MS);
-    return () => clearTimeout(id);
-  }, [moving]);
+  // Ekrandan çıkarken zamanlayıcıları temizle
+  useEffect(
+    () => () => {
+      moverTimers.current.forEach(clearTimeout);
+    },
+    [],
+  );
 
   // Yolcular tek tek biner
   const stepMs = Math.max(SPEED_MS[progress.speed], 160);
   useEffect(() => {
-    if (!boarding || moving) return;
+    if (!boarding || movers.length > 0) return;
     const id = setTimeout(() => {
       const st = boardOne(level, s);
       if (!st) {
@@ -390,7 +393,7 @@ export default function GameScreen(props: Props) {
       setS(st.state);
     }, stepMs);
     return () => clearTimeout(id);
-  }, [boarding, moving, s, level, stepMs, progress.asmr, slotW]);
+  }, [boarding, movers.length, s, level, stepMs, progress.asmr, slotW]);
 
   useEffect(() => {
     const free = freeSlots(s);
@@ -406,7 +409,7 @@ export default function GameScreen(props: Props) {
 
   /** Biniş sırasında ekrana dokununca hepsi hemen biner */
   const skipBoarding = () => {
-    if (!boarding || moving) return;
+    if (!boarding || movers.length > 0) return;
     setFlying([]);
     let cur = s;
     for (;;) {
@@ -479,8 +482,13 @@ export default function GameScreen(props: Props) {
     return false;
   };
 
+  const sRef = useRef(s);
+  sRef.current = s;
   const onVehicle = (v: Vehicle, auto = false) => {
-    if (busy || s.status !== 'playing') return;
+    // Araçlar yoldayken de yenisi gönderilebilir; yolcular binerken beklenir
+    if (boarding) return;
+    const s = sRef.current;
+    if (s.status !== 'playing') return;
     if (tutTarget !== null && v.id !== tutTarget) {
       setBump({ id: v.id, start: Date.now() });
       feel('bump');
@@ -515,7 +523,8 @@ export default function GameScreen(props: Props) {
     setTapRing({ x: tapX, y: tapY, color: COLORS[v.color] ?? '#FF4FA3', start: tNow });
 
     // Otomatik giden son araç geçmişe yazılmaz: geri al, bir önceki hamleyi geri alır
-    if (!auto) setHistory((h) => [...h, s]);
+    // Ard arda gönderimde geri al, serinin tamamını geri alır (ilk hamleden önceki durum)
+    if (!auto && inFlight.current === 0) setHistory((h) => [...h, s]);
     setCraneMode(false);
     freeCrane.current = false;
     setHintId(null);
@@ -524,7 +533,21 @@ export default function GameScreen(props: Props) {
     if (tut === 2) tutNext.current = 3;
 
     const targetSlot = Math.max(0, s.dock.indexOf(null));
-    setMoving({ v, start: tNow, next: r, crane, targetSlot });
+    sRef.current = r;
+    setS(r);
+    setMovers((ms) => [...ms, { v, start: tNow, next: r, crane, targetSlot }]);
+    inFlight.current += 1;
+    moverTimers.current.push(
+      setTimeout(() => {
+        setMovers((ms) => ms.filter((m) => m.v.id !== v.id));
+        setDockBounce({ slot: targetSlot, start: Date.now() });
+        inFlight.current -= 1;
+        if (inFlight.current <= 0) {
+          inFlight.current = 0;
+          setBoarding(true);
+        }
+      }, EXIT_MS),
+    );
     feel('tap');
     feel('slide');
   };
@@ -799,7 +822,7 @@ export default function GameScreen(props: Props) {
                     !!p && { borderStyle: 'solid', backgroundColor: theme.board, borderColor: 'transparent' },
                   ]}
                 >
-                  {p ? (
+                  {p && !movers.some((m) => m.targetSlot === i) ? (
                     <View style={{ alignItems: 'center', transform: [{ scale: bounceScale }] }}>
                       <DockVehicle p={p} length={dockCarLen} />
                       <Text style={styles.seatCount}>
@@ -909,8 +932,6 @@ export default function GameScreen(props: Props) {
             ) : null,
           )}
           {s.lot.map((v) => {
-            const isMoving = moving?.v.id === v.id;
-            if (isMoving) return null;
             const clear = pathClear(level, s, v, grid);
             const lock = isLocked(level, s, v.id) ? lockOf(level, v.id) : undefined;
             let dx = 0;
@@ -941,8 +962,8 @@ export default function GameScreen(props: Props) {
             const hor = v.dir === 'left' || v.dir === 'right';
             return <Pointer x={ROAD + (v.x + (hor ? n / 2 : 0.5)) * cs} y={ROAD + (v.y + (hor ? 0.5 : n / 2)) * cs} size={cs} />;
           })()}
-          {moving && (
-            <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          {movers.map((moving) => (
+            <View key={`mv${moving.v.id}`} pointerEvents="none" style={StyleSheet.absoluteFill}>
               {(() => {
                 const elapsed = now - moving.start;
                 const v = moving.v;
@@ -1127,7 +1148,7 @@ export default function GameScreen(props: Props) {
                 );
               })()}
             </View>
-          )}
+          ))}
         </View>
         </View>
 
