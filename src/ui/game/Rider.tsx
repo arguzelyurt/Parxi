@@ -15,7 +15,8 @@ export const SKINS = ['#FFD9B3', '#F1B98A', '#C98B5C', '#8D5A3B'];
 type Idle = 'look' | 'tap' | 'watch' | 'phone' | 'wave' | 'stretch';
 const IDLES: Idle[] = ['look', 'tap', 'watch', 'phone', 'look', 'wave', 'stretch'];
 type Acc = 'pack' | 'case' | 'phones' | 'umb' | null;
-const ACCS: Acc[] = ['pack', 'case', 'phones', 'umb', null];
+// Renkli aksesuarlar (kulaklık, şemsiye) yolcu rengiyle karışıyordu: yalnız nötr aksesuarlar kaldı
+const ACCS: Acc[] = ['pack', 'case', null, null, null];
 
 export const skinOf = (seed: number) => SKINS[Math.abs(seed * 5 + 1) % SKINS.length];
 export const accOf = (seed: number): Acc => ACCS[Math.abs(seed * 7 + 3) % ACCS.length];
@@ -33,7 +34,7 @@ function Arm({ side, len, w, color, rot }: { side: -1 | 1; len: number; w: numbe
         transform: [{ rotate: rot as string }],
       }}
     >
-      <View style={{ marginTop: len, width: w, height: len, borderRadius: w / 2, backgroundColor: color as string, borderWidth: 1, borderColor: OL }} />
+      <View style={{ marginTop: len, width: w, height: len, borderRadius: w / 2, backgroundColor: color as string, borderWidth: 1.5, borderColor: OL }} />
     </Animated.View>
   );
 }
@@ -63,8 +64,8 @@ export function Rider({
   const acc = accOf(seed);
   const skinTone = skin === 'klasik' ? skinOf(seed) : '#FFD7B0';
   const head = size * 0.36;
-  const bw = size * 0.46;
-  const bh = size * 0.34;
+  const bw = size * 0.5;
+  const bh = size * 0.37;
   const arm = size * 0.26;
   const aw = Math.max(3, size * 0.1);
   const leg = size * 0.15;
@@ -141,7 +142,8 @@ export function Rider({
   const bodyColor = COLORS[color];
   const sY = br.interpolate({ inputRange: [0, 1], outputRange: [1, 1 + 0.035 * Math.max(1, lively)] });
   const W = size * 0.7;
-  const ringStyle = front ? { borderWidth: 1.5, borderColor: '#FFFFFF' } : { borderWidth: 1, borderColor: OL };
+  // Kalın koyu kontur: yolcu rengi zeminden ve komşusundan net ayrılsın (az görenler için)
+  const ringStyle = { borderWidth: Math.max(2, size * 0.07), borderColor: OL };
 
   return (
     <View style={{ width: W, height: size, alignItems: 'center' }}>
@@ -195,7 +197,7 @@ export function Rider({
           )}
           {/* valiz / şemsiye: sağ elde */}
           {acc === 'case' && (
-            <View style={{ position: 'absolute', right: -bw * 0.75, top: bh * 0.55, width: bw * 0.5, height: bw * 0.62, borderRadius: 3, backgroundColor: '#5B6E96', borderWidth: 1, borderColor: OL }} />
+            <View style={{ position: 'absolute', right: -bw * 0.75, top: bh * 0.55, width: bw * 0.5, height: bw * 0.62, borderRadius: 3, backgroundColor: '#6B6B6B', borderWidth: 1, borderColor: OL }} />
           )}
           {acc === 'umb' && (
             <>
@@ -206,8 +208,8 @@ export function Rider({
         </View>
         {/* bacaklar */}
         <View style={{ flexDirection: 'row', gap: bw * 0.12 }}>
-          <View style={{ width: leg, height: leg, borderRadius: 2, backgroundColor: '#3D4A70', borderWidth: 1, borderColor: OL }} />
-          <Animated.View style={{ width: leg, height: leg, borderRadius: 2, backgroundColor: '#3D4A70', borderWidth: 1, borderColor: OL, transform: [{ translateY: poses.legY as number }] }} />
+          <View style={{ width: leg, height: leg, borderRadius: 2, backgroundColor: '#2A2F45', borderWidth: 1.5, borderColor: OL }} />
+          <Animated.View style={{ width: leg, height: leg, borderRadius: 2, backgroundColor: '#2A2F45', borderWidth: 1.5, borderColor: OL, transform: [{ translateY: poses.legY as number }] }} />
         </View>
       </Animated.View>
     </View>

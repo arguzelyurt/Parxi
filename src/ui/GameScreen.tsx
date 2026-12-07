@@ -863,7 +863,7 @@ export default function GameScreen(props: Props) {
         {/* Durak: beyaz kart, köşe 24, üstte krem sıra alanı, altta araç yerleri */}
         <View style={[styles.dock, { backgroundColor: stopSkin.rail ?? '#FFFFFF', borderColor: stopSkin.railEdge ?? '#EEF2F6' }]}>
           {stopSkin.band && <StopBand colors={stopSkin.band} />}
-          <View style={[styles.queue, { backgroundColor: '#FFF2CC', marginHorizontal: -10, marginTop: -4, paddingHorizontal: 12, borderTopLeftRadius: 20, borderTopRightRadius: 20 }]}>
+          <View style={[styles.queue, { backgroundColor: '#F4F1EA', marginHorizontal: -10, marginTop: -4, paddingHorizontal: 12, borderTopLeftRadius: 20, borderTopRightRadius: 20 }]}>
             <View style={{ width: 24, height: 46, marginRight: 8, justifyContent: 'center' }}>
               {stopSkin.rail ? (
                 <Text style={{ fontSize: 20, lineHeight: 24 }}>{stopSkin.sign}</Text>
