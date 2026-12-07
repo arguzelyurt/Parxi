@@ -1761,7 +1761,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: 'transparent',
+    borderColor: '#D3E2F5',
   },
   toolIcon: { color: UI.text, fontSize: 22 },
   toolText: { color: UI.text, fontWeight: '700', fontSize: 12, marginTop: 2 },

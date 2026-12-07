@@ -22,8 +22,9 @@ export function Btn(props: {
       onPress={props.onPress}
       style={({ pressed }) => [
         styles.btn,
-        props.primary && { backgroundColor: UI.accent, shadowColor: '#1A5EC2' },
-        props.gold && { backgroundColor: UI.gold, shadowColor: '#D98E00' },
+        !filled && styles.btnNeutral,
+        props.primary && { backgroundColor: UI.accent, shadowColor: '#1A5EC2', borderWidth: 0 },
+        props.gold && { backgroundColor: UI.gold, shadowColor: '#D98E00', borderWidth: 0 },
         { opacity: props.disabled ? 0.45 : pressed ? 0.8 : 1 },
       ]}
     >
@@ -138,6 +139,8 @@ const styles = StyleSheet.create({
     shadowRadius: 0,
     elevation: 2,
   },
+  // Beyaz kart üzerinde düğme olduğu belli olsun: mavi tonlu zemin + çerçeve
+  btnNeutral: { backgroundColor: '#E6F0FD', borderWidth: 2, borderColor: '#B4CEF2', shadowColor: '#B4CEF2' },
   btnText: { color: UI.text, fontSize: 16, fontWeight: '800', textAlign: 'center' },
   link: { color: UI.dim, fontSize: 14, textDecorationLine: 'underline' },
   coins: { color: UI.gold, fontSize: 15, fontWeight: '900' },
