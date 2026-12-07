@@ -7,7 +7,6 @@ import { feel } from '../game/feel';
 import {
   ComboBadge,
   ConfettiShower,
-  DustPuff,
   EASE_SMOOTH,
   FlyingPassenger,
   FullBadge,
@@ -15,6 +14,7 @@ import {
   NoteLabel,
   TapRing,
 } from './game/Effects';
+import { ARRIVAL_MS, Arrival, ArrivalFx, Pt, Run, RunFx, buildPath, carPose, makeMarks } from './game/CarRun';
 import Decor from './game/Decor';
 import { playAmbience, stopAmbience } from '../game/sound';
 import {
@@ -162,6 +162,9 @@ interface Moving {
   next: State;
   crane: boolean;
   targetSlot: number;
+  /** Rota ve süre: ölçüm bitince dolar */
+  run?: Run;
+  last: boolean;
 }
 interface Leaving {
   key: string;
@@ -185,6 +188,13 @@ export default function GameScreen(props: Props) {
   // Aynı anda yoldaki araçlar: ard arda gönderme için birden fazla olabilir
   const [movers, setMovers] = useState<Moving[]>([]);
   const inFlight = useRef(0);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const rootRef = useRef<any>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const boardRef = useRef<any>(null);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const slotRefs = useRef<any[]>([]);
+  const [arrivals, setArrivals] = useState<Arrival[]>([]);
   const moverTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const reduceMotion = useReduceMotion();
   const lastKindRef = useRef<'car' | 'bus' | 'truck'>('car');
@@ -237,10 +247,10 @@ export default function GameScreen(props: Props) {
   if (movers.length > 0 && !reduceMotion && progress.asmr !== 'calm') {
     let a = 0;
     for (const m of movers) {
-      if (m.crane) continue;
-      const e = now - m.start;
+      if (m.crane || !m.run) continue;
+      const e = now - m.run.start;
       const bump = (c: number, w: number) => Math.max(0, 1 - Math.abs(e - c) / w);
-      a = Math.max(a, bump(60, 90) * 2 + bump(EXIT_MS - 60, 90) * 2.5);
+      a = Math.max(a, bump(80, 110) * 2 + bump(m.run.dur * 1000 - 40, 90) * 2.5);
     }
     shakeX = Math.sin(now / 18) * a;
     shakeY = Math.cos(now / 22) * a * 0.7;
@@ -282,6 +292,7 @@ export default function GameScreen(props: Props) {
   // Animasyon saati: yalnızca bir şey hareket ederken çalışır
   const animating =
     movers.length > 0 ||
+    arrivals.length > 0 ||
     leaving.length > 0 ||
     !!bump ||
     !!tapRing ||
@@ -304,6 +315,7 @@ export default function GameScreen(props: Props) {
       setFullBadge((f) => (f && tNow - f.start > 1300 ? null : f));
       setConfetti((c) => (c && tNow - c.start > 1100 ? null : c));
       setComboBadge((cb) => (cb && tNow - cb.start > 1900 ? null : cb));
+      setArrivals((as) => (as.some((a) => tNow - a.start > ARRIVAL_MS) ? as.filter((a) => tNow - a.start <= ARRIVAL_MS) : as));
       setFlying((fl) => (fl.some((f) => tNow - f.start > 620) ? fl.filter((f) => tNow - f.start <= 620) : fl));
       setDockBounce((db) => (db && tNow - db.start > 200 ? null : db));
       raf = requestAnimationFrame(loop);
@@ -368,13 +380,11 @@ export default function GameScreen(props: Props) {
 
       if (st.departed) {
         const p = s.dock[st.slot]!;
-        lastKindRef.current = p.v.kind as 'car' | 'bus' | 'truck';
         setLeaving((ls) => [...ls, { key: `${p.v.id}`, p: { ...p, filled: capOf(p.v) }, slot: st.slot, start: tNow }]);
         feel('full');
 
         setFullBadge({ x: targetX - 30, y: targetY - 40, start: tNow });
-        const lastCar = evaluate(level, st.state).status === 'won';
-        const confettiCount = !lastCar ? 0 : progress.asmr === 'max' ? 30 : progress.asmr === 'normal' ? 18 : 0;
+        const confettiCount = 0;
         setConfetti({ x: targetX, y: targetY, start: tNow, count: confettiCount });
 
         if (tNow - lastFilledTime.current <= 2500) {
@@ -535,21 +545,76 @@ export default function GameScreen(props: Props) {
     const targetSlot = Math.max(0, s.dock.indexOf(null));
     sRef.current = r;
     setS(r);
-    setMovers((ms) => [...ms, { v, start: tNow, next: r, crane, targetSlot }]);
+    const last = r.lot.length === 0;
+    if (last) lastKindRef.current = v.kind as 'car' | 'bus' | 'truck';
+    setMovers((ms) => [...ms, { v, start: tNow, next: r, crane, targetSlot, last }]);
     inFlight.current += 1;
+    startRun(v, targetSlot, crane, last);
+    feel('tap');
+    feel('slide');
+  };
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const measure = (ref: { current: any }) =>
+    new Promise<{ x: number; y: number; w: number; h: number } | null>((res) => {
+      const n = ref.current;
+      if (!n || typeof n.measureInWindow !== 'function') return res(null);
+      n.measureInWindow((x: number, y: number, w: number, h: number) => res({ x, y, w, h }));
+    });
+
+  /** Aracın rotasını ölçülen koordinatlardan kurar; bitince durağa indirir. */
+  const startRun = async (v: Vehicle, targetSlot: number, crane: boolean, last: boolean) => {
+    const [root, board, slot] = await Promise.all([measure(rootRef), measure(boardRef), measure({ current: slotRefs.current[targetSlot] ?? null })]);
+    const full = !reduceMotion && progress.asmr !== 'calm';
+    let slotC: Pt = { x: width / 2, y: 190 };
+    let run: Run | undefined;
+    if (root && board && slot) {
+      const gx = board.x - root.x;
+      const gy = board.y - root.y;
+      slotC = { x: slot.x - root.x + slot.w / 2, y: slot.y - root.y + slot.h / 2 };
+      const n = lenOf(v);
+      const hor = v.dir === 'left' || v.dir === 'right';
+      const cx = gx + ROAD + (v.x + (hor ? n / 2 : 0.5)) * cs;
+      const cy = gy + ROAD + (v.y + (hor ? 0.5 : n / 2)) * cs;
+      const C = { x: cx, y: cy };
+      const xL = gx + ROAD / 2;
+      const xR = gx + ROAD + lotW + ROAD / 2;
+      const yT = gy + ROAD / 2;
+      const yB = gy + ROAD + lotH + ROAD / 2;
+      let pts: Pt[];
+      if (crane) pts = [C, slotC];
+      else if (v.dir === 'up') pts = [C, { x: cx, y: yT }, { x: slotC.x, y: yT }, slotC];
+      else if (v.dir === 'left') pts = [C, { x: xL, y: cy }, { x: xL, y: yT }, { x: slotC.x, y: yT }, slotC];
+      else if (v.dir === 'right') pts = [C, { x: xR, y: cy }, { x: xR, y: yT }, { x: slotC.x, y: yT }, slotC];
+      else {
+        const side = cx - gx < gx + lotW + ROAD * 2 - cx ? xL : xR;
+        pts = [C, { x: cx, y: yB }, { x: side, y: yB }, { x: side, y: yT }, { x: slotC.x, y: yT }, slotC];
+      }
+      // art arda kopyaları ele: aynı noktalar yan yana gelirse at
+      pts = pts.filter((q, i) => i === 0 || Math.hypot(q.x - pts[i - 1].x, q.y - pts[i - 1].y) > 2);
+      const path = buildPath(pts, Math.min(26, cs * 0.55));
+      const dur = reduceMotion ? 0.55 : Math.max(0.85, Math.min(1.3, 0.55 + path.L / 950));
+      run = { path, dur, start: Date.now(), marks: full && !crane ? makeMarks(path, dur) : [] };
+    }
+    setMovers((ms) => ms.map((m) => (m.v.id === v.id ? { ...m, run } : m)));
+    const ms = run ? run.dur * 1000 : 350;
     moverTimers.current.push(
       setTimeout(() => {
-        setMovers((ms) => ms.filter((m) => m.v.id !== v.id));
-        setDockBounce({ slot: targetSlot, start: Date.now() });
+        const tNow = Date.now();
+        setMovers((arr) => arr.filter((m) => m.v.id !== v.id));
+        setDockBounce({ slot: targetSlot, start: tNow });
+        const coin = last ? (LAST_CAR_BONUS[v.kind] ?? 2) : undefined;
+        setArrivals((as) => [...as, { key: `${v.id}-${tNow}`, x: slotC.x, y: slotC.y, start: tNow, coin, full }]);
+        if (last && progress.asmr !== 'calm' && !reduceMotion) {
+          setConfetti({ x: slotC.x, y: slotC.y, start: tNow, count: progress.asmr === 'max' ? 34 : 22 });
+        }
         inFlight.current -= 1;
         if (inFlight.current <= 0) {
           inFlight.current = 0;
           setBoarding(true);
         }
-      }, EXIT_MS),
+      }, ms),
     );
-    feel('tap');
-    feel('slide');
   };
 
   // Otoparkta tek araç kalınca ve yolu açıksa kendiliğinden çıkar
@@ -765,7 +830,7 @@ export default function GameScreen(props: Props) {
 
   return (
     <SkinCtx.Provider value={skin}>
-      <Pressable style={[styles.root, { backgroundColor: theme.sky ?? theme.bg }]} onPress={skipBoarding} disabled={!boarding} onLayout={(e) => setRootH(e.nativeEvent.layout.height)}>
+      <Pressable ref={rootRef} style={[styles.root, { backgroundColor: theme.sky ?? theme.bg }]} onPress={skipBoarding} disabled={!boarding} onLayout={(e) => setRootH(e.nativeEvent.layout.height)}>
         <Decor decor={theme.decor ?? 'clouds'} calm={progress.asmr === 'calm'} />
         <View style={styles.header}>
           <Pressable onPress={exit} hitSlop={12} disabled={busy} style={styles.headerSide}>
@@ -816,6 +881,10 @@ export default function GameScreen(props: Props) {
               return (
                 <View
                   key={i}
+                  ref={(r) => {
+                    slotRefs.current[i] = r;
+                  }}
+                  collapsable={false}
                   style={[
                     styles.slot,
                     { width: slotW, height: slotH, borderColor: isWarning ? '#FFC21A' : '#B9C7DB' },
@@ -896,7 +965,7 @@ export default function GameScreen(props: Props) {
 
         {/* Otopark: pastel asfalt, beyaz 3pt çerçeve, köşe 22 */}
         <View onLayout={(e) => setLotTop(e.nativeEvent.layout.y)} style={{ transform: [{ translateX: shakeX }, { translateY: shakeY }], alignSelf: 'stretch', alignItems: 'center', backgroundColor: theme.board, borderRadius: 22, borderWidth: 3, borderColor: '#FFFFFF', shadowColor: UI.shadow, shadowOffset: { width: 0, height: 3 }, shadowOpacity: 1, shadowRadius: 0, overflow: 'hidden' }}>
-        <View style={{ width: lotW + ROAD * 2, height: lotH + ROAD * 2 }}>
+        <View ref={boardRef} collapsable={false} style={{ width: lotW + ROAD * 2, height: lotH + ROAD * 2 }}>
           <View style={{ position: 'absolute', left: ROAD, top: ROAD, width: lotW, height: lotH, backgroundColor: theme.board }}>
             {/* Satır çizgileri */}
             {Array.from({ length: level.h + 1 }, (_, row) => (
@@ -962,193 +1031,6 @@ export default function GameScreen(props: Props) {
             const hor = v.dir === 'left' || v.dir === 'right';
             return <Pointer x={ROAD + (v.x + (hor ? n / 2 : 0.5)) * cs} y={ROAD + (v.y + (hor ? 0.5 : n / 2)) * cs} size={cs} />;
           })()}
-          {movers.map((moving) => (
-            <View key={`mv${moving.v.id}`} pointerEvents="none" style={StyleSheet.absoluteFill}>
-              {(() => {
-                const elapsed = now - moving.start;
-                const v = moving.v;
-                const hor = v.dir === 'left' || v.dir === 'right';
-                const n = lenOf(v);
-                const origX = ROAD + v.x * cs;
-                const origY = ROAD + v.y * cs;
-
-                // Aracın kendi yönüne doğru çıkış noktası
-                const driveOutX =
-                  v.dir === 'right'
-                    ? ROAD + lotW + 10
-                    : v.dir === 'left'
-                      ? ROAD - n * cs - 10
-                      : origX;
-                const driveOutY =
-                  v.dir === 'down'
-                    ? ROAD + lotH + 10
-                    : v.dir === 'up'
-                      ? -n * cs - 10
-                      : origY;
-
-                const dockTargetX = ROAD + (level.w / 2) * cs - (hor ? (n * cs) / 2 : cs / 2);
-                const dockTargetY = -cs * 1.4;
-
-                let curX = origX;
-                let curY = origY;
-                let scale = 1.0;
-
-                if (moving.crane) {
-                  const k = EASE_SMOOTH(Math.min(1, elapsed / EXIT_MS));
-                  curX = LERP(origX, dockTargetX, k);
-                  curY = LERP(origY, dockTargetY, k);
-                  scale = LERP(1.0, 1.28, Math.sin(k * Math.PI));
-                } else if (elapsed < 260) {
-                  // Aşama 1: Araba kendi yönünde hızla yola çıkar
-                  const k = EASE_SMOOTH(elapsed / 260);
-                  curX = LERP(origX, driveOutX, k);
-                  curY = LERP(origY, driveOutY, k);
-                } else {
-                  // Aşama 2: Çıkıştan yukarı durağa doğru akıcı süzülme
-                  const k = EASE_SMOOTH(Math.min(1, (elapsed - 260) / (EXIT_MS - 260)));
-                  curX = LERP(driveOutX, dockTargetX, k);
-                  curY = LERP(driveOutY, dockTargetY, k);
-                  scale = LERP(1.0, 1.18, k);
-                }
-
-                // Arka tekerlek noktası (yöne göre)
-                const rearOffset = (kProgress: number) => {
-                  const px = LERP(origX, driveOutX, kProgress);
-                  const py = LERP(origY, driveOutY, kProgress);
-                  if (v.dir === 'right') return { x: px + 4, y: py + cs * 0.5 };
-                  if (v.dir === 'left') return { x: px + n * cs - 4, y: py + cs * 0.5 };
-                  if (v.dir === 'down') return { x: px + cs * 0.5, y: py + 4 };
-                  return { x: px + cs * 0.5, y: py + n * cs - 4 };
-                };
-
-                const dustPuffs = [];
-                const puffCount = moving.crane ? 0 : progress.asmr === 'max' ? 5 : progress.asmr === 'normal' ? 3 : 0;
-                for (let i = 0; i < puffCount; i++) {
-                  const pStart = moving.start + i * 50;
-                  const pElapsed = now - pStart;
-                  if (pElapsed >= 0 && pElapsed <= 450) {
-                    const pK = EASE_SMOOTH(Math.min(1, (i * 50) / 260));
-                    const pos = rearOffset(pK);
-                    const jitter = (i % 2 ? 1 : -1) * 5;
-                    dustPuffs.push(
-                      <DustPuff
-                        key={`puff-${i}`}
-                        x={pos.x + (hor ? 0 : jitter)}
-                        y={pos.y + (hor ? jitter : 0)}
-                        now={now}
-                        start={pStart}
-                      />,
-                    );
-                  }
-                }
-
-                // Efektler: kayma, lastik izi, hız çizgileri, girişte parıltı (hareketi azalt / sakin modda yok)
-                const fx = !moving.crane && !reduceMotion && progress.asmr !== 'calm';
-                const sgn = v.dir === 'right' || v.dir === 'down' ? 1 : -1;
-                const kk = Math.min(1, elapsed / EXIT_MS);
-                const drift = fx ? Math.sin(Math.min(1, elapsed / 400) * Math.PI) * 7 * sgn : 0;
-                const fxNodes: React.ReactNode[] = [];
-                if (fx) {
-                  // lastik izi: çıkış yolu boyunca, solarak
-                  const skidA = Math.max(0, 1 - Math.max(0, elapsed - 260) / 500) * 0.35;
-                  if (skidA > 0) {
-                    const sx = Math.min(origX, driveOutX);
-                    const sy = Math.min(origY, driveOutY);
-                    [0.28, 0.72].forEach((o, i) => {
-                      fxNodes.push(
-                        <View
-                          key={`skid${i}`}
-                          style={{
-                            position: 'absolute',
-                            left: hor ? sx + (v.dir === 'right' ? 0 : n * cs) : sx + cs * o,
-                            top: hor ? sy + cs * o : sy + (v.dir === 'down' ? 0 : n * cs),
-                            width: hor ? Math.abs(driveOutX - origX) : 2,
-                            height: hor ? 2 : Math.abs(driveOutY - origY),
-                            backgroundColor: '#1A1D26',
-                            opacity: skidA,
-                          }}
-                        />,
-                      );
-                    });
-                  }
-                  // hız çizgileri: aracın arkasında
-                  const lineA = elapsed < EXIT_MS ? Math.min(1, elapsed / 80) * (1 - kk * 0.6) : 0;
-                  [0.2, 0.5, 0.8].forEach((o, i) => {
-                    const len = 22 + i * 8;
-                    const bx = hor ? (v.dir === 'right' ? curX - len - 4 : curX + n * cs + 4) : curX + cs * o;
-                    const by = hor ? curY + cs * o : v.dir === 'down' ? curY - len - 4 : curY + n * cs + 4;
-                    fxNodes.push(
-                      <View
-                        key={`spd${i}`}
-                        style={{
-                          position: 'absolute',
-                          left: bx,
-                          top: by,
-                          width: hor ? len : 2,
-                          height: hor ? 2 : len,
-                          borderRadius: 1,
-                          backgroundColor: '#FFFFFF',
-                          opacity: lineA * 0.75,
-                        }}
-                      />,
-                    );
-                  });
-                  // turbo alevi: kalkışta aracın arkasında turuncu-sarı alev
-                  if (elapsed < 300) {
-                    const fa = 1 - elapsed / 300;
-                    const fl = (10 + 8 * Math.abs(Math.sin(elapsed / 25))) * (0.6 + fa * 0.4);
-                    [['#FF7A1A', 8, 1], ['#FFD23F', 4, 0.6]].forEach(([col, th, sc], i) => {
-                      const th2 = th as number;
-                      const ln = fl * (sc as number);
-                      fxNodes.push(
-                        <View
-                          key={`flame${i}`}
-                          style={{
-                            position: 'absolute',
-                            left: hor ? (v.dir === 'right' ? curX - ln : curX + n * cs) : curX + cs * 0.5 - th2 / 2,
-                            top: hor ? curY + cs * 0.5 - th2 / 2 : v.dir === 'down' ? curY - ln : curY + n * cs,
-                            width: hor ? ln : th2,
-                            height: hor ? th2 : ln,
-                            borderRadius: 4,
-                            backgroundColor: col as string,
-                            opacity: 0.9 * fa,
-                          }}
-                        />,
-                      );
-                    });
-                  }
-                  // girişte parıltı
-                  if (elapsed > EXIT_MS - 220) {
-                    const fk = Math.min(1, (elapsed - (EXIT_MS - 220)) / 220);
-                    const r = 14 + fk * 34;
-                    fxNodes.push(
-                      <View
-                        key="flash"
-                        style={{ position: 'absolute', left: dockTargetX + (hor ? (n * cs) / 2 : cs / 2) - r, top: dockTargetY + (hor ? cs : n * cs) / 2 - r, width: r * 2, height: r * 2, borderRadius: r, backgroundColor: '#FFFFFF', opacity: 0.55 * (1 - fk) }}
-                      />,
-                    );
-                  }
-                }
-
-                return (
-                  <>
-                    {fxNodes}
-                    {dustPuffs}
-                    <View
-                      style={{
-                        position: 'absolute',
-                        left: curX,
-                        top: curY,
-                        transform: [{ scale }, { rotate: `${drift}deg` }],
-                      }}
-                    >
-                      <LotVehicle v={v} cs={cs} dx={0} dy={0} />
-                    </View>
-                  </>
-                );
-              })()}
-            </View>
-          ))}
         </View>
         </View>
 
@@ -1353,6 +1235,29 @@ export default function GameScreen(props: Props) {
         {fullBadge && <FullBadge x={fullBadge.x} y={fullBadge.y} now={now} start={fullBadge.start} />}
         {confetti && <ConfettiShower x={confetti.x} y={confetti.y} now={now} start={confetti.start} count={confetti.count} />}
         {comboBadge && <ComboBadge count={comboBadge.count} now={now} start={comboBadge.start} />}
+        {movers.map((m) => {
+          if (!m.run) return null;
+          const full = !reduceMotion && progress.asmr !== 'calm' && !m.crane;
+          const { u, p, drift } = carPose(m.run, now);
+          const n = lenOf(m.v);
+          const w = n * cs;
+          const fin = Math.min(0.9, dockCarLen / w);
+          const sc = m.crane ? LERP(1, 1.25, Math.sin(u * Math.PI)) : u < 0.7 ? 0.9 : LERP(0.9, fin, EASE_SMOOTH((u - 0.7) / 0.3));
+          return (
+            <React.Fragment key={`run${m.v.id}`}>
+              <RunFx run={m.run} now={now} full={full} />
+              <View
+                pointerEvents="none"
+                style={{ position: 'absolute', left: p.x - w / 2, top: p.y - cs / 2, width: w, height: cs, zIndex: 95, transform: [{ rotate: `${p.ang + (full ? drift : 0)}rad` }, { scale: sc }] }}
+              >
+                <VehicleView v={{ kind: m.v.kind, color: m.v.color, dir: 'right' }} length={w} thickness={cs} />
+              </View>
+            </React.Fragment>
+          );
+        })}
+        {arrivals.map((a) => (
+          <ArrivalFx key={a.key} a={a} now={now} />
+        ))}
         {flying.map((f) => (
           <FlyingPassenger
             key={f.id}
