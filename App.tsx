@@ -266,7 +266,7 @@ export default function App() {
         const m = mapCompletedAt(p.level);
         const car = carUnlockedAt(p.level);
         const nextLevel = p.level + 1;
-        let next: Progress = earn(p, { coins: withCarBonus(coinsForLevel(r.stars, !!level.hard) * x2, p.favoriteCar), gems: car ? GEM_REWARD.newCar : 0 }, `level:${p.level}`);
+        let next: Progress = earn(p, { coins: withCarBonus(coinsForLevel(r.stars, !!level.hard) * x2, p.favoriteCar) + (r.bonusCoins ?? 0), gems: car ? GEM_REWARD.newCar : 0 }, `level:${p.level}`);
         // Haritanın son seviyesi: harita ödülü (bir kez): coin + elmas + güçlendirici
         if (m) next = claimMap(next, m.index);
         const ev = {
