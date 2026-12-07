@@ -195,6 +195,17 @@ export default function GameScreen(props: Props) {
   const boardRef = useRef<any>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const slotRefs = useRef<any[]>([]);
+  const [starInfo, setStarInfo] = useState(false);
+  // Yıldızların nasıl kazanıldığı: ilk öğreticiden sonra ilk seviyede bir kez kendiliğinden açılır
+  useEffect(() => {
+    if (props.tutorial || progress.seenIntro.includes('tip:stars')) return;
+    const id = setTimeout(() => {
+      setStarInfo(true);
+      update((p) => (p.seenIntro.includes('tip:stars') ? p : { ...p, seenIntro: [...p.seenIntro, 'tip:stars'] }));
+    }, 900);
+    return () => clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [arrivals, setArrivals] = useState<Arrival[]>([]);
   const moverTimers = useRef<ReturnType<typeof setTimeout>[]>([]);
   const reduceMotion = useReduceMotion();
@@ -812,7 +823,8 @@ export default function GameScreen(props: Props) {
   const stars = starsFor(level, s);
   const winResult = (): WinResult => ({ stars, launches: s.taps, parked: s.peak, usedHelp: usedHelp.current, ...tripStats(level) });
 
-  const infoText = message ?? t('game.idle', { n: passengersLeft(level, s) });
+  const infoText = message;
+  const curStars = starsFor(level, s);
   const vipLeft = vipPatienceLeft(level, s);
   const tutText = tut >= 0 ? t(`tut.${tut}` as Key) : null;
   const queueVisible = Math.max(5, Math.floor((width - 90 * k) / (29 * k)));
@@ -960,7 +972,18 @@ export default function GameScreen(props: Props) {
         ) : (
           <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
             <CarArt model={carByKey(progress.favoriteCar)} width={40} />
-            <Text style={styles.info}>{infoText}</Text>
+            {infoText ? (
+              <Text style={styles.info}>{infoText}</Text>
+            ) : (
+              <Pressable onPress={() => setStarInfo(true)} hitSlop={8} style={({ pressed }) => [styles.starPill, pressed && { transform: [{ scale: 0.97 }] }]} accessibilityRole="button" accessibilityLabel={t('game.starsTitle')}>
+                <Text style={styles.starPillStars}>
+                  {'★'.repeat(curStars)}
+                  <Text style={{ color: '#C9D4E5' }}>{'★'.repeat(3 - curStars)}</Text>
+                </Text>
+                <Text style={styles.starPillText}>{t('game.starsLeft', { n: passengersLeft(level, s) })}</Text>
+                <Text style={styles.starPillInfo}>ⓘ</Text>
+              </Pressable>
+            )}
           </View>
         )}
 
@@ -1068,6 +1091,21 @@ export default function GameScreen(props: Props) {
         </View>
         </View>
 
+        {starInfo && (
+          <Overlay>
+            <Text style={styles.overTitle}>{t('game.starsTitle')}</Text>
+            <Text style={[styles.overSub, { textAlign: 'center' }]}>{t('game.starsBody')}</Text>
+            <View style={{ gap: 6, marginVertical: 10, alignSelf: 'stretch' }}>
+              <Text style={styles.starRule}>{t('game.stars3', { n: level.par })}</Text>
+              <Text style={styles.starRule}>{t('game.stars2', { n: level.par + 1 })}</Text>
+              <Text style={styles.starRule}>{t('game.stars1')}</Text>
+            </View>
+            <Text style={styles.overSub}>{t('game.starsNow', { n: s.peak })}</Text>
+            <Pressable onPress={() => setStarInfo(false)} style={({ pressed }) => [styles.showcaseBtn, pressed && { transform: [{ scale: 0.96 }] }]}>
+              <Text style={styles.showcaseBtnText}>{t('game.starsOk')}</Text>
+            </Pressable>
+          </Overlay>
+        )}
         {introOpen && (
           <Overlay>
             <Text style={styles.introTag}>{t('intro.new')}</Text>
@@ -1312,7 +1350,7 @@ function LotVehicle(props: {
       }}
     >
       <VehicleView v={v} length={n * cs - pad * 2} thickness={cs - pad * 2} hidden={props.hidden} highlight={props.highlight} />
-      {props.lockKey !== undefined && <LockBadge color={props.lockKey} size={Math.round(cs * 0.56)} />}
+      {props.lockKey !== undefined && <LockBadge color={props.lockKey} size={Math.round(cs * 0.56)} shift={roofShift(v.kind, v.dir, n * cs)} />}
     </View>
   );
   return (
@@ -1333,6 +1371,17 @@ function LotVehicle(props: {
       )}
     </View>
   );
+}
+
+/** Araç görsellerinde tavan/kasa gövdenin tam ortasında değil (kaput ve kabin bir yanda):
+ *  ?, kilit ve renk körü sembolü geometrik ortaya değil tavanın ortasına konur. */
+const ROOF_AT: Record<string, number> = { car: 0.41, bus: 0.45, truck: 0.38 };
+export function roofShift(kind: string, dir: Dir, L: number): { x: number; y: number } {
+  const d = ((ROOF_AT[kind] ?? 0.5) - 0.5) * L;
+  if (dir === 'right') return { x: d, y: 0 };
+  if (dir === 'left') return { x: -d, y: 0 };
+  if (dir === 'down') return { x: 0, y: d };
+  return { x: 0, y: -d };
 }
 
 const ROT: Record<Dir, string> = { right: '0deg', down: '90deg', left: '180deg', up: '270deg' };
@@ -1362,12 +1411,12 @@ export function VehicleView(props: {
       <Image source={source} style={{ width: L, height: T, transform: [{ rotate: ROT[v.dir] }] }} resizeMode="stretch" />
       {props.highlight && <View pointerEvents="none" style={[styles.hl, { borderRadius: T * 0.3 }]} />}
       {props.hidden && (
-        <View style={styles.centerAbs} pointerEvents="none">
-          <Text style={{ color: UI.text, fontWeight: '900', fontSize: T * 0.5 }}>?</Text>
+        <View style={[styles.centerAbs, { transform: [{ translateX: roofShift(v.kind, v.dir, L).x }, { translateY: roofShift(v.kind, v.dir, L).y }] }]} pointerEvents="none">
+          <Text style={{ color: UI.text, fontWeight: '900', fontSize: T * 0.5, lineHeight: T * 0.58, textAlign: 'center', includeFontPadding: false }}>?</Text>
         </View>
       )}
       {!props.hidden && ctx.colorBlind && (
-        <View style={styles.centerAbs} pointerEvents="none">
+        <View style={[styles.centerAbs, { transform: [{ translateX: roofShift(v.kind, v.dir, L).x }, { translateY: roofShift(v.kind, v.dir, L).y }] }]} pointerEvents="none">
           <Text style={styles.cbSymbol}>{SYMBOLS[v.color]}</Text>
         </View>
       )}
@@ -1475,10 +1524,10 @@ export function PersonView({ color, size, front, vip, lively = 0, seed }: { colo
 }
 
 /** Kilitli aracın üstündeki rozet: anahtar renginde daire + kilit */
-function LockBadge({ color, size }: { color: number; size: number }) {
+function LockBadge({ color, size, shift }: { color: number; size: number; shift?: { x: number; y: number } }) {
   const ctx = useContext(SkinCtx);
   return (
-    <View pointerEvents="none" style={[styles.centerAbs]}>
+    <View pointerEvents="none" style={[styles.centerAbs, shift && { transform: [{ translateX: shift.x }, { translateY: shift.y }] }]}>
       <View
         style={{
           width: size,
@@ -1652,6 +1701,11 @@ const styles = StyleSheet.create({
   slotLocked: { borderColor: '#C9D4E5', backgroundColor: '#EEF2F7', gap: 2 },
   slotLockText: { fontSize: 11, fontWeight: '900', color: UI.dim },
   slotP: { fontSize: 22, fontWeight: '900', opacity: 0.35 },
+  starPill: { flexDirection: 'row', alignItems: 'center', gap: 8, backgroundColor: '#FFFFFF', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 5, borderWidth: 2, borderColor: '#FFE08A', marginVertical: 4 },
+  starPillStars: { color: UI.gold, fontSize: 16, fontWeight: '900' },
+  starPillText: { color: UI.text, fontSize: 14, fontWeight: '800' },
+  starPillInfo: { color: '#8592AD', fontSize: 15, fontWeight: '900' },
+  starRule: { color: UI.text, fontSize: 16, fontWeight: '800', textAlign: 'center' },
   info: { color: UI.text, textAlign: 'center', marginVertical: 4, minHeight: 18, fontSize: 14, fontWeight: '600' },
   prize: {
     flexDirection: 'row',

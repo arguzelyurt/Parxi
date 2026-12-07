@@ -98,6 +98,7 @@ import Sheet from './src/ui/Sheet';
 import { FlyCoinsProvider } from './src/ui/FlyCoins';
 import MissionsPanel from './src/ui/MissionsPanel';
 import { enableFonts } from './src/ui/Text';
+import FirstTip, { tipId, tipSeen } from './src/ui/FirstTip';
 import { useFonts, Nunito_600SemiBold, Nunito_700Bold, Nunito_800ExtraBold, Nunito_900Black } from '@expo-google-fonts/nunito';
 
 type Screen = { kind: 'tabs' } | { kind: 'level'; n: number; replay?: boolean } | { kind: 'daily'; key: string };
@@ -117,6 +118,7 @@ export default function App() {
     return () => clearInterval(id);
   }, []);
   const [missionsOpen, setMissionsOpen] = useState(false);
+  const markTip = (key: string) => update((p) => (tipSeen(p.seenIntro, key) ? p : { ...p, seenIntro: [...p.seenIntro, tipId(key)] }));
   const [wheelOpen, setWheelOpen] = useState(false);
   const [jarOpen, setJarOpen] = useState(false);
   const [wheelReward, setWheelReward] = useState<Reward | null>(null);
@@ -835,6 +837,7 @@ export default function App() {
               />
             </Sheet>
             <Sheet visible={wheelOpen} onClose={() => setWheelOpen(false)}>
+              {!tipSeen(progress.seenIntro, 'wheel') && <FirstTip inline tipKey="wheel" onDone={() => markTip('wheel')} />}
               <Wheel
                 compact
                 size={230}
@@ -859,6 +862,9 @@ export default function App() {
               onBuy={() => buy('piggy')}
               onClose={() => setJarOpen(false)}
             />
+            {screen.kind === 'tabs' && !wheelOpen && !jarOpen && !missionsOpen && !shopOpen && !livesOpen && !wheelReward && !tipSeen(progress.seenIntro, tab) && (
+              <FirstTip key={tab} tipKey={tab} onDone={() => markTip(tab)} />
+            )}
             {wheelReward && <ChestOpen look="plain" instant title={t('wheel.title').toUpperCase()} reward={wheelReward} onClose={() => setWheelReward(null)} />}
             {missionsOpen && screen.kind === 'tabs' && (
               <MissionsPanel
