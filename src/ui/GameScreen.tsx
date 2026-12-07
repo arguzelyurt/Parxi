@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, Easing, Image, Pressable, Share, StyleSheet, View } from 'react-native';
+import { useReduceMotion } from './anim';
 import { Text } from './Text';
 import { useLayout } from './layout';
 import { feel } from '../game/feel';
@@ -755,7 +756,7 @@ export default function GameScreen(props: Props) {
             </View>
             {queue.map((c, i) => (
               <View key={`${s.qi + i}`}>
-                <PersonView color={c} size={(i < leadRun ? (i === 0 ? 38 : 34) : 26) * k} front={i < leadRun} vip={level.vip?.qi === s.qi + i} />
+                <PersonView color={c} size={(i < leadRun ? (i === 0 ? 38 : 34) : 26) * k} front={i < leadRun} vip={level.vip?.qi === s.qi + i} seed={s.qi + i} lively={i < 3 ? 2 : i < 9 ? 1 : 0} />
                 {i === 0 && vipLeft !== null && (
                   <View style={[styles.vipBadge, vipLeft <= 1 && { backgroundColor: UI.danger }]}>
                     <Text style={styles.vipBadgeText}>⏳{Math.max(0, vipLeft)}</Text>
@@ -1433,17 +1434,71 @@ function WonCoins({ text, amount }: { text: string; amount: number }) {
   );
 }
 
-export function PersonView({ color, size, front, vip }: { color: number; size: number; front?: boolean; vip?: boolean }) {
+/** Bekleyen yolcunun hafif canlılığı: nefes, ara sıra yana bakış. `lively` 0 = durağan, 1 = canlı, 2 = daha canlı. */
+function IdleWrap({ lively, seed, children }: { lively: number; seed: number; children: React.ReactNode }) {
+  const still = useReduceMotion();
+  const v = useRef(new Animated.Value(0)).current;
+  const tilt = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!lively || still) return;
+    const ms = 900 + (seed % 5) * 140 - lively * 120;
+    const breathe = Animated.loop(
+      Animated.sequence([
+        Animated.timing(v, { toValue: 1, duration: ms, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+        Animated.timing(v, { toValue: 0, duration: ms, easing: Easing.inOut(Easing.quad), useNativeDriver: true }),
+      ]),
+    );
+    const t0 = setTimeout(() => breathe.start(), (seed % 7) * 130);
+    let alive = true;
+    let t1: ReturnType<typeof setTimeout>;
+    const look = () => {
+      if (!alive) return;
+      const d = seed % 2 ? 1 : -1;
+      Animated.sequence([
+        Animated.timing(tilt, { toValue: d, duration: 180, useNativeDriver: true }),
+        Animated.delay(450),
+        Animated.timing(tilt, { toValue: 0, duration: 180, useNativeDriver: true }),
+      ]).start(() => {
+        t1 = setTimeout(look, 2200 + ((seed * 733) % 2600) / lively);
+      });
+    };
+    t1 = setTimeout(look, 1200 + (seed % 6) * 450);
+    return () => {
+      alive = false;
+      clearTimeout(t0);
+      clearTimeout(t1);
+      breathe.stop();
+      v.setValue(0);
+      tilt.setValue(0);
+    };
+  }, [lively, still, seed, v, tilt]);
+  if (!lively || still) return <>{children}</>;
+  return (
+    <Animated.View
+      style={{
+        transform: [
+          { translateY: v.interpolate({ inputRange: [0, 1], outputRange: [0, -1.2 * lively] }) },
+          { rotate: tilt.interpolate({ inputRange: [-1, 1], outputRange: ['-7deg', '7deg'] }) },
+        ],
+      }}
+    >
+      {children}
+    </Animated.View>
+  );
+}
+
+export function PersonView({ color, size, front, vip, lively = 0, seed }: { color: number; size: number; front?: boolean; vip?: boolean; lively?: number; seed?: number }) {
   const ctx = useContext(SkinCtx);
   const head = size * 0.38;
   return (
+    <IdleWrap lively={lively} seed={seed ?? 0}>
     <View style={{ width: size * 0.62, height: size, alignItems: 'center' }}>
       {vip && (
         <Text style={{ position: 'absolute', top: -size * 0.42, fontSize: size * 0.36, zIndex: 2 }} accessibilityLabel="VIP">
           👑
         </Text>
       )}
-      <HeadFront skin={ctx.rider} s={head} front={front} />
+      <HeadFront skin={ctx.rider} s={head} front={front} seed={seed} />
       <View
         style={{
           marginTop: 1,
@@ -1463,6 +1518,7 @@ export function PersonView({ color, size, front, vip }: { color: number; size: n
         {ctx.colorBlind && <Text style={{ fontSize: size * 0.28, fontWeight: '900', color: 'rgba(18,20,28,0.8)' }}>{SYMBOLS[color]}</Text>}
       </View>
     </View>
+    </IdleWrap>
   );
 }
 

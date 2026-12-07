@@ -20,7 +20,68 @@ const tri = (w: number, h: number, color: string, dir: 'up' | 'down' = 'up') => 
 });
 
 /** Önden yolcu kafası (sıradaki yolcular). `s` = kafa boyu. */
-export function HeadFront({ skin, s, front }: { skin: RiderSkin; s: number; front?: boolean }) {
+const HAIR_COLORS = ['#3B2A1E', '#1A1D26', '#8A5A3B', '#C9822B', '#E8C547', '#6B3F2A', '#9AA3B2', '#B5452E'];
+
+/** Klasik kafa için 8 saç stili; `seed` ile kişiye göre sabit seçilir (renk oyunu etkilenmez). */
+function Hair({ s, seed }: { s: number; seed: number }) {
+  const style = seed % 8;
+  const c = HAIR_COLORS[(seed * 3 + 1) % HAIR_COLORS.length];
+  const box = (o: object) => <View style={[{ position: 'absolute', backgroundColor: c }, o]} />;
+  switch (style) {
+    case 0: // kısa
+      return box({ top: -s * 0.08, left: 0, width: s, height: s * 0.3, borderTopLeftRadius: s * 0.4, borderTopRightRadius: s * 0.4 });
+    case 1: // yandan ayrık
+      return (
+        <>
+          {box({ top: -s * 0.1, left: 0, width: s, height: s * 0.26, borderTopLeftRadius: s * 0.4, borderTopRightRadius: s * 0.4 })}
+          {box({ top: s * 0.1, left: 0, width: s * 0.3, height: s * 0.3, borderBottomRightRadius: s * 0.3 })}
+        </>
+      );
+    case 2: // diken
+      return (
+        <>
+          {[0.1, 0.4, 0.7].map((x) => (
+            <View key={x} style={{ position: 'absolute', top: -s * 0.3, left: s * x, ...tri(s * 0.24, s * 0.34, c) }} />
+          ))}
+          {box({ top: -s * 0.02, left: 0, width: s, height: s * 0.16 })}
+        </>
+      );
+    case 3: // uzun
+      return (
+        <>
+          {box({ top: -s * 0.1, left: -s * 0.06, width: s * 1.12, height: s * 0.3, borderTopLeftRadius: s * 0.5, borderTopRightRadius: s * 0.5 })}
+          {box({ top: s * 0.1, left: -s * 0.06, width: s * 0.2, height: s * 0.85, borderRadius: s * 0.1 })}
+          {box({ top: s * 0.1, right: -s * 0.06, width: s * 0.2, height: s * 0.85, borderRadius: s * 0.1 })}
+        </>
+      );
+    case 4: // topuz
+      return (
+        <>
+          {box({ top: -s * 0.06, left: 0, width: s, height: s * 0.26, borderTopLeftRadius: s * 0.4, borderTopRightRadius: s * 0.4 })}
+          {box({ top: -s * 0.4, left: s * 0.32, width: s * 0.36, height: s * 0.36, borderRadius: s })}
+        </>
+      );
+    case 5: // kıvırcık
+      return (
+        <>
+          {[0, 0.28, 0.56].map((x) => (
+            <View key={x} style={{ position: 'absolute', top: -s * 0.2, left: s * x - s * 0.04, width: s * 0.48, height: s * 0.48, borderRadius: s, backgroundColor: c }} />
+          ))}
+        </>
+      );
+    case 6: // kahkül
+      return box({ top: -s * 0.08, left: 0, width: s, height: s * 0.4, borderTopLeftRadius: s * 0.4, borderTopRightRadius: s * 0.4 });
+    default: // örgü/at kuyruğu
+      return (
+        <>
+          {box({ top: -s * 0.08, left: 0, width: s, height: s * 0.26, borderTopLeftRadius: s * 0.4, borderTopRightRadius: s * 0.4 })}
+          {box({ top: s * 0.1, right: -s * 0.2, width: s * 0.22, height: s * 0.6, borderRadius: s * 0.12 })}
+        </>
+      );
+  }
+}
+
+export function HeadFront({ skin, s, front, seed }: { skin: RiderSkin; s: number; front?: boolean; seed?: number }) {
   const ring = front ? { borderWidth: 1.5, borderColor: '#FFFFFF' } : null;
   const eye = (left: number, color = '#1A1D26') => (
     <View style={{ position: 'absolute', top: s * 0.42, left, width: s * 0.14, height: s * 0.14, borderRadius: s, backgroundColor: color }} />
@@ -65,6 +126,7 @@ export function HeadFront({ skin, s, front }: { skin: RiderSkin; s: number; fron
             </View>
           )}
           <View style={[{ width: s, height: s, borderRadius: skin === 'kedi' || skin === 'kopek' ? s * 0.4 : 3, backgroundColor: SKIN }, ring]} />
+          {skin === 'klasik' && seed !== undefined && <Hair s={s} seed={seed} />}
           {skin === 'kopek' &&
             [-1, 1].map((d) => (
               <View
