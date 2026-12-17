@@ -2,7 +2,7 @@
 
 Renkli araç ve yolcu eşleştirme bulmacası (Bus Jam / Car Out türü). Otoparktan araçları sırayla çıkar,
 durakta rengi tutan yolcuları bindir, herkesi yola çıkar. Tamamen çevrimdışı ve sunucusuz.
-Glugo ve Floxi ile aynı aileden. Tasarım, farklılaşma ve faz planı için `docs/PLAN.md`'ye bak.
+Tasarım, farklılaşma ve faz planı için `docs/PLAN.md`'ye bak.
 
 ## Çalıştırma
 

@@ -1,4 +1,4 @@
-// Hangi yerel bildirimin ne zaman gideceğini planlar (Glugo'dan uyarlandı). Saf mantık; zamanlamayı servis yapar.
+// Hangi yerel bildirimin ne zaman gideceğini planlar. Saf mantık; zamanlamayı servis yapar.
 // Kural: günde en fazla 1 bildirim, öncelik sırasıyla. Uygulama her açıldığında ve arka plana geçerken
 // plan baştan kurulur; oyuncu oynamaya devam ettikçe yalnızca en yakın hatırlatma bekler.
 

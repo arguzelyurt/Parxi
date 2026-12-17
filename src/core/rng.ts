@@ -1,4 +1,4 @@
-// Tohumlu rastgele sayı üreteci (Glugo'dan): aynı tohum her cihazda aynı diziyi verir.
+// Tohumlu rastgele sayı üreteci: aynı tohum her cihazda aynı diziyi verir.
 // Sunucusuz "herkese aynı seviye" ve "herkese aynı günlük bulmaca" bunun üzerine kurulu.
 
 export type Rng = () => number;

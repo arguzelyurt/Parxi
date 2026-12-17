@@ -1,4 +1,4 @@
-// Günlük görevler (Glugo'dan uyarlandı). Saf mantık ve cihazda; görevler tarihten tohumla
+// Günlük görevler. Saf mantık ve cihazda; görevler tarihten tohumla
 // seçilir, herkese aynı görevler gelir. Üç görev bitince sandık açılır.
 
 import { hashSeed, mulberry32, shuffle } from './rng';

@@ -1631,7 +1631,7 @@ function IntroPicture({ f }: { f: Feature }) {
   );
 }
 
-/** Alttaki araç kartı (Glugo'daki gibi): simge + ad, sağ üstte hak sayısı ya da coin fiyatı */
+/** Alttaki araç kartı: simge + ad, sağ üstte hak sayısı ya da coin fiyatı */
 function Tool(props: {
   icon: string;
   label: string;

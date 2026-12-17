@@ -1,4 +1,4 @@
-// Reklam ve ekonomi kuralları (Glugo'dan uyarlandı). Saf mantık: SDK'lar (AdMob, mağaza)
+// Reklam ve ekonomi kuralları. Saf mantık: SDK'lar (AdMob, mağaza)
 // services/ altında bunun önüne bağlanır. Remote Config yalnızca FAIR_BOUNDS içinde oynar.
 
 import { t } from '../i18n';

@@ -2,7 +2,7 @@
 
 ## Kısaca
 
-Parxi, "Bus Jam / Car Out" türünde bir renk eşleştirme bulmacası. Glugo ve Floxi ile aynı aileden:
+Parxi, "Bus Jam / Car Out" türünde bir renk eşleştirme bulmacası. Floxi ile aynı aileden:
 aynı lacivert tasarım, alttaki araç kartları, market, dükkan, adil reklam ve sunucusuz yapı.
 
 Ekranın altında renkli araçlarla dolu bir **otopark** var. Üstte yolcu **kuyruğu** bekliyor,
@@ -25,16 +25,16 @@ renk en dipte kalmışsa önce önündekileri durağa almak gerekir, ama durak s
 | **Çözümde durakta her zaman bir boş yer kalır** | Oyuncuya nefes payı. Rakipler durağı bilerek sıkıştırıp reklama itiyor |
 | **Yıldızlar ustalıktan gelir**: durağı çözümdeki kadar az doldurursan 3 yıldız | Düşünerek oynamayı ödüllendirir |
 | **Piksel Garaj**: seviye geçtikçe 22 piksel araba açılır, en güzelleri ileride | Uzun vadeli hedef, sıfır maliyet |
-| **Günlük Otopark + paylaşım**: herkese aynı bulmaca, sunucusuz (tohumlu üretim) | Glugo'daki Günlük Tüp gibi her gün gelme sebebi |
+| **Günlük Otopark + paylaşım**: herkese aynı bulmaca, sunucusuz (tohumlu üretim) | Her gün gelme sebebi |
 | **Adil reklam**: oyun ortasında ve kaybedince reklam yok, ilk 10 seviye reklamsız | Kötü yorum almayı önler |
 | **Renk körlüğü modu**: araçlarda ve yolcularda sembol | Erişilebilirlik |
 
-## Teknik kısıtlar (Glugo / Floxi ile aynı)
+## Teknik kısıtlar (Floxi ile aynı)
 
 - Sunucu ve işletme maliyeti yok. Her şey cihazda çalışıyor, seviyeler tohumla üretiliyor.
 - Gelir: IAP + reklam (AdMob).
 - Expo SDK 58 + React Native 0.88, TypeScript. Reklam, mağaza, bildirim, kayıt (MMKV) ve Firebase katmanı Floxi'den taşındı.
-- Ses yok, sadece titreşim (Glugo'daki karar).
+- Ses yok, sadece titreşim (Floxi'deki karar).
 
 ## Seviye üretimi (src/core/generator.ts)
 
@@ -153,4 +153,4 @@ renk en dipte kalmışsa önce önündekileri durağa almak gerekir, ama durak s
 - [x] Uygulama içinden hesap silme
 - [ ] Firebase konsolunda sağlayıcıları ve Firestore'u açmak, yapılandırma dosyalarını yenilemek (HESAP.md adımları)
 - [ ] Gizlilik politikası ve mağaza veri beyanlarının güncellenmesi
-- [ ] Parxi'de oturunca Glugo ve Floxi'ye taşıma
+- [ ] Parxi'de oturunca Floxi'ye taşıma

@@ -32,8 +32,8 @@ const hash = (p: string) => {
     return '';
   }
 };
-const glugoIcon = '../Floxi/assets/icon.png';
-check(!existsSync(glugoIcon) || hash(glugoIcon) !== hash('assets/icon.png'), 'İkon Parxi’ye ait', 'assets/icon.png hâlâ Floxi ikonu');
+const floxiIcon = '../Floxi/assets/icon.png';
+check(!existsSync(floxiIcon) || hash(floxiIcon) !== hash('assets/icon.png'), 'İkon Parxi’ye ait', 'assets/icon.png hâlâ Floxi ikonu');
 
 console.log('\nHazır:');
 ok.forEach((s) => console.log('  ✓ ' + s));

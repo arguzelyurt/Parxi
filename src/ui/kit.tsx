@@ -1,4 +1,4 @@
-// Ortak parçalar: Glugo'daki düğme, kart ve başlık düzeni.
+// Ortak parçalar: düğme, kart ve başlık düzeni.
 import React, { createContext, useContext, useRef } from 'react';
 import { ActivityIndicator, Animated, Image, Pressable, StyleSheet, View, ViewStyle } from 'react-native';
 import { FlyKind, useFlyCoins, ViewRef } from './FlyCoins';
