@@ -66,7 +66,9 @@ import { GEM_COST, GEM_REWARD } from '../core/prices';
 import { LivesPanel, LivesPill } from './Lives';
 import { Btn, TextLink } from './kit';
 import { CarStyle, carStyleFor, fxFor, RiderSkin, riderFor, stopFor, themeFor } from '../game/skins';
-import { HeadFront, HeadTop, StopBand, WinFx } from './Cosmetics';
+import { StopRoof } from './Cosmetics';
+import { WinFx } from './WinFx';
+import { HeadTop } from './RiderHead';
 import { ICONS } from './icons';
 import { Coins } from './kit';
 import { useFlyCoins, ViewRef } from './FlyCoins';
@@ -861,18 +863,14 @@ export default function GameScreen(props: Props) {
         </View>
 
         {/* Durak: beyaz kart, köşe 24, üstte krem sıra alanı, altta araç yerleri */}
-        <View style={[styles.dock, { backgroundColor: stopSkin.rail ?? '#FFFFFF', borderColor: stopSkin.railEdge ?? '#EEF2F6' }]}>
-          {stopSkin.band && <StopBand colors={stopSkin.band} />}
-          <View style={[styles.queue, { backgroundColor: '#F4F1EA', marginHorizontal: -10, marginTop: -4, paddingHorizontal: 12, borderTopLeftRadius: 20, borderTopRightRadius: 20 }]}>
-            <View style={{ width: 24, height: 46, marginRight: 8, justifyContent: 'center' }}>
-              {stopSkin.rail ? (
-                <Text style={{ fontSize: 20, lineHeight: 24 }}>{stopSkin.sign}</Text>
-              ) : (
-                <View style={{ width: 22, height: 22, borderRadius: 6, backgroundColor: '#2F6BFF', alignItems: 'center', justifyContent: 'center' }}>
-                  <Text style={{ color: '#FFFFFF', fontWeight: '900', fontSize: 13, lineHeight: 18 }}>P</Text>
-                </View>
-              )}
-              <View style={{ width: 3, height: 18, backgroundColor: '#8592AD', marginLeft: 9, marginTop: 1 }} />
+        <View style={[styles.dock, { backgroundColor: stopSkin.rail, borderColor: stopSkin.railEdge }]}>
+          <StopRoof roof={stopSkin.roof} bleed={10} />
+          <View style={[styles.queue, { backgroundColor: stopSkin.floor, marginHorizontal: -10, marginTop: -7, paddingHorizontal: 12, zIndex: -1 }]}>
+            <View style={{ width: 28, height: 48, marginRight: 6, alignItems: 'center', justifyContent: 'flex-end' }}>
+              <View style={{ width: 28, height: 28, borderRadius: 14, backgroundColor: '#FFFFFF', borderWidth: 2, borderColor: stopSkin.railEdge, alignItems: 'center', justifyContent: 'center' }}>
+                <Text style={{ fontSize: 15, lineHeight: 20 }}>{stopSkin.sign}</Text>
+              </View>
+              <View style={{ width: 3, height: 18, backgroundColor: '#8592AD' }} />
             </View>
             {queue.map((c, i) => (
               <View key={`${s.qi + i}`}>
@@ -1685,7 +1683,6 @@ const styles = StyleSheet.create({
     paddingBottom: 6,
     minHeight: 54,
   },
-  stopSign: { fontSize: 26, marginRight: 4 },
   more: { color: UI.text, fontSize: 15, fontWeight: '900', marginLeft: 4, marginBottom: 4 },
   seatCount: { color: UI.text, fontWeight: '900', fontSize: 12, marginTop: 2, opacity: 0.9 },
   dock: { marginTop: 2, borderRadius: 18, borderWidth: 2, paddingBottom: 8, paddingHorizontal: 10, overflow: 'hidden' },

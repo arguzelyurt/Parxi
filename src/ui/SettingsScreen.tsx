@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Text } from './Text';
 import app from '../../app.json';
 import { SUPPORT_EMAIL } from '../config';
 import { UI } from '../game/palette';
 import { ASMR_LEVELS, Progress, SPEEDS, speedName } from '../game/storage';
 import { getLang, LangSetting, t } from '../i18n';
+import { gameCenterSupported, showAchievements } from '../services/gameCenter';
 import { Btn, Card, kit, TabHeader, TextLink } from './kit';
 import Sheet from './Sheet';
 import { PRIVACY, PRIVACY_UPDATED } from '../content/privacy';
@@ -123,6 +124,19 @@ export default function SettingsScreen({ progress, update, onShop, onRestore, pr
           <Btn label={t('settings.shop')} onPress={onShop} primary />
           <Btn label={t('settings.restore')} onPress={onRestore} />
         </Card>
+
+        {gameCenterSupported && (
+          <Card>
+            <Btn
+              label={'🏆 ' + t('settings.achievements')}
+              onPress={() => {
+                showAchievements().then((ok) => {
+                  if (!ok) Alert.alert(t('settings.achievements'), t('settings.gameCenterOff'));
+                });
+              }}
+            />
+          </Card>
+        )}
 
         <Text style={kit.section}>{t('settings.privacy')}</Text>
         <Card>

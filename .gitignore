@@ -58,3 +58,7 @@ web-onizleme/
 
 # yerel EAS build çıktıları
 *.ipa
+
+# Gemini ham görselleri (oyundakiler assets/ altında)
+gemini/
+*.zip

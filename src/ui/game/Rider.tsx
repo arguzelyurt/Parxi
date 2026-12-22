@@ -7,7 +7,7 @@ import React, { useEffect, useMemo, useRef } from 'react';
 import { Animated, Easing, View } from 'react-native';
 import { Text } from '../Text';
 import { COLORS, SYMBOLS } from '../../game/palette';
-import { HeadFront } from '../Cosmetics';
+import { HeadFront, handTone } from '../RiderHead';
 import { useReduceMotion } from '../anim';
 
 const OL = '#1A1D26';
@@ -22,7 +22,7 @@ export const skinOf = (seed: number) => SKINS[Math.abs(seed * 5 + 1) % SKINS.len
 export const accOf = (seed: number): Acc => ACCS[Math.abs(seed * 7 + 3) % ACCS.length];
 
 /** Omuzdan sarkan kol: üst uç sabit, alt uç döner */
-function Arm({ side, len, w, color, rot }: { side: -1 | 1; len: number; w: number; color: string | Animated.AnimatedInterpolation<string>; rot: Animated.AnimatedInterpolation<string> | string }) {
+function Arm({ side, len, w, color, hand, rot }: { side: -1 | 1; len: number; w: number; color: string; hand: string; rot: Animated.AnimatedInterpolation<string> | string }) {
   return (
     <Animated.View
       style={{
@@ -34,7 +34,9 @@ function Arm({ side, len, w, color, rot }: { side: -1 | 1; len: number; w: numbe
         transform: [{ rotate: rot as string }],
       }}
     >
-      <View style={{ marginTop: len, width: w, height: len, borderRadius: w / 2, backgroundColor: color as string, borderWidth: 1.5, borderColor: OL }} />
+      <View style={{ marginTop: len, width: w, height: len, borderRadius: w / 2, backgroundColor: color }} />
+      {/* el */}
+      <View style={{ position: 'absolute', bottom: -w * 0.25, width: w, height: w, borderRadius: w, backgroundColor: hand }} />
     </Animated.View>
   );
 }
@@ -63,12 +65,13 @@ export function Rider({
   const idle = IDLES[Math.abs(seed * 3 + (seed >> 2)) % IDLES.length];
   const acc = accOf(seed);
   const skinTone = skin === 'klasik' ? skinOf(seed) : '#FFD7B0';
-  const head = size * 0.36;
-  const bw = size * 0.5;
-  const bh = size * 0.37;
+  const hand = handTone(skin, skinTone);
+  const head = size * 0.41;
+  const bw = size * 0.54;
+  const bh = size * 0.34;
   const arm = size * 0.26;
   const aw = Math.max(3, size * 0.1);
-  const leg = size * 0.15;
+  const leg = size * 0.14;
 
   const p = useRef(new Animated.Value(0)).current; // 0..1 hareket evresi
   const br = useRef(new Animated.Value(0)).current; // nefes
@@ -142,11 +145,11 @@ export function Rider({
   const bodyColor = COLORS[color];
   const sY = br.interpolate({ inputRange: [0, 1], outputRange: [1, 1 + 0.035 * Math.max(1, lively)] });
   const W = size * 0.7;
-  // Kalın koyu kontur: yolcu rengi zeminden ve komşusundan net ayrılsın (az görenler için)
-  const ringStyle = { borderWidth: Math.max(2, size * 0.07), borderColor: OL };
 
   return (
     <View style={{ width: W, height: size, alignItems: 'center' }}>
+      {/* yere düşen yumuşak gölge */}
+      <View style={{ position: 'absolute', bottom: size * 0.02, width: bw * 1.15, height: size * 0.09, borderRadius: size, backgroundColor: 'rgba(30,36,60,0.12)' }} />
       {vip && (
         <Text style={{ position: 'absolute', top: -size * 0.42, fontSize: size * 0.36, zIndex: 2 }} accessibilityLabel="VIP">
           👑
@@ -155,7 +158,7 @@ export function Rider({
       <Animated.View style={{ alignItems: 'center', transform: [{ translateY: poses.bodyY as number }, { scaleY: sY }] }}>
         {/* kulaklık: kafanın arkasında yay */}
         <Animated.View style={{ transform: [{ translateX: poses.headX as number }, { rotate: poses.headRot as string }], alignItems: 'center', zIndex: 3 }}>
-          <HeadFront skin={skin} s={head} front={front} seed={seed} tone={skinTone} />
+          <HeadFront skin={skin} s={head} front={front} seed={seed} tone={skinTone} color={COLORS[color]} />
           {acc === 'phones' && (
             <>
               <View style={{ position: 'absolute', top: -head * 0.12, width: head * 1.15, height: head * 0.7, borderTopLeftRadius: head, borderTopRightRadius: head, borderWidth: Math.max(2, head * 0.1), borderBottomWidth: 0, borderColor: '#2A2F45' }} />
@@ -166,29 +169,31 @@ export function Rider({
         </Animated.View>
         <View style={{ marginTop: 1, width: bw, alignItems: 'center' }}>
           {/* sırt çantası: gövdenin arkasında */}
-          {acc === 'pack' && <View style={{ position: 'absolute', top: bh * 0.05, width: bw * 1.3, height: bh * 0.85, borderRadius: bw * 0.25, backgroundColor: '#9B7650', borderWidth: 1, borderColor: OL }} />}
+          {acc === 'pack' && <View style={{ position: 'absolute', top: bh * 0.05, width: bw * 1.3, height: bh * 0.85, borderRadius: bw * 0.25, backgroundColor: '#9B7650' }} />}
           {/* kollar */}
           <View style={{ position: 'absolute', top: bh * 0.12, left: 0, right: 0, height: 0 }}>
-            <Arm side={-1} len={arm} w={aw} color={skinTone} rot={poses.lArm} />
-            {acc === 'case' || acc === 'umb' ? <Arm side={1} len={arm * 0.8} w={aw} color={skinTone} rot={'8deg'} /> : <Arm side={1} len={arm} w={aw} color={skinTone} rot={poses.rArm} />}
+            <Arm side={-1} len={arm} w={aw} color={bodyColor} hand={hand} rot={poses.lArm} />
+            {acc === 'case' || acc === 'umb' ? <Arm side={1} len={arm * 0.8} w={aw} color={bodyColor} hand={hand} rot={'8deg'} /> : <Arm side={1} len={arm} w={aw} color={bodyColor} hand={hand} rot={poses.rArm} />}
           </View>
-          {/* gövde: renk oyun kuralı */}
+          {/* gövde: renk oyun kuralı. Konturu yok, renk olduğu gibi görünsün */}
           <View
-            style={[
-              {
-                width: bw,
-                height: bh,
-                borderTopLeftRadius: bw * 0.38,
-                borderTopRightRadius: bw * 0.38,
-                borderBottomLeftRadius: 3,
-                borderBottomRightRadius: 3,
-                backgroundColor: bodyColor,
-                alignItems: 'center',
-                justifyContent: 'center',
-              },
-              ringStyle,
-            ]}
+            style={{
+              width: bw,
+              height: bh,
+              borderTopLeftRadius: bw * 0.46,
+              borderTopRightRadius: bw * 0.46,
+              borderBottomLeftRadius: bw * 0.16,
+              borderBottomRightRadius: bw * 0.16,
+              backgroundColor: bodyColor,
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
           >
+            {/* omuz parlaması */}
+            <View style={{ position: 'absolute', top: bh * 0.14, left: bw * 0.18, width: bw * 0.18, height: bh * 0.34, borderRadius: bw, backgroundColor: 'rgba(255,255,255,0.35)' }} />
+            {/* fermuar ve yaka */}
+            <View style={{ position: 'absolute', top: 0, width: bw * 0.28, height: bh * 0.18, borderBottomLeftRadius: bw, borderBottomRightRadius: bw, backgroundColor: 'rgba(0,0,0,0.16)' }} />
+            {!colorBlind && <View style={{ position: 'absolute', top: bh * 0.18, bottom: 0, width: 1.2, backgroundColor: 'rgba(0,0,0,0.16)' }} />}
             {colorBlind && <Text style={{ fontSize: size * 0.24, fontWeight: '900', color: 'rgba(18,20,28,0.8)' }}>{SYMBOLS[color]}</Text>}
           </View>
           {/* telefon */}
@@ -197,7 +202,7 @@ export function Rider({
           )}
           {/* valiz / şemsiye: sağ elde */}
           {acc === 'case' && (
-            <View style={{ position: 'absolute', right: -bw * 0.75, top: bh * 0.55, width: bw * 0.5, height: bw * 0.62, borderRadius: 3, backgroundColor: '#6B6B6B', borderWidth: 1, borderColor: OL }} />
+            <View style={{ position: 'absolute', right: -bw * 0.75, top: bh * 0.55, width: bw * 0.5, height: bw * 0.62, borderRadius: 3, backgroundColor: '#6B6B6B' }} />
           )}
           {acc === 'umb' && (
             <>
@@ -206,10 +211,16 @@ export function Rider({
             </>
           )}
         </View>
-        {/* bacaklar */}
-        <View style={{ flexDirection: 'row', gap: bw * 0.12 }}>
-          <View style={{ width: leg, height: leg, borderRadius: 2, backgroundColor: '#2A2F45', borderWidth: 1.5, borderColor: OL }} />
-          <Animated.View style={{ width: leg, height: leg, borderRadius: 2, backgroundColor: '#2A2F45', borderWidth: 1.5, borderColor: OL, transform: [{ translateY: poses.legY as number }] }} />
+        {/* bacaklar ve yolcu renginde ayakkabılar */}
+        <View style={{ flexDirection: 'row', gap: bw * 0.06 }}>
+          <View style={{ alignItems: 'center' }}>
+            <View style={{ width: leg, height: leg, backgroundColor: '#3A405C' }} />
+            <View style={{ width: leg * 1.35, height: leg * 0.55, borderTopLeftRadius: leg, borderTopRightRadius: leg, borderBottomLeftRadius: 2, borderBottomRightRadius: 2, backgroundColor: bodyColor }} />
+          </View>
+          <Animated.View style={{ alignItems: 'center', transform: [{ translateY: poses.legY as number }] }}>
+            <View style={{ width: leg, height: leg, backgroundColor: '#3A405C' }} />
+            <View style={{ width: leg * 1.35, height: leg * 0.55, borderTopLeftRadius: leg, borderTopRightRadius: leg, borderBottomLeftRadius: 2, borderBottomRightRadius: 2, backgroundColor: bodyColor }} />
+          </Animated.View>
         </View>
       </Animated.View>
     </View>

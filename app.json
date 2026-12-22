@@ -2,13 +2,13 @@
   "expo": {
     "name": "Parxi",
     "slug": "parxi",
-    "version": "1.0.1",
+    "version": "1.0.2",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "backgroundColor": "#DFF3FF",
     "ios": {
-      "buildNumber": "21",
+      "buildNumber": "28",
       "supportsTablet": false,
       "bundleIdentifier": "com.parxi.game",
       "config": {
@@ -18,10 +18,14 @@
         "ITSAppUsesNonExemptEncryption": false,
         "CFBundleAllowMixedLocalizations": true
       },
-      "googleServicesFile": "./GoogleService-Info.plist"
+      "googleServicesFile": "./GoogleService-Info.plist",
+      "entitlements": {
+        "com.apple.developer.game-center": true
+      }
     },
     "android": {
       "package": "com.parxi.game",
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#1FB4FC",
         "foregroundImage": "./assets/android-icon-foreground.png"
@@ -134,6 +138,7 @@
         }
       ],
       "expo-localization",
+      "./plugins/withDefaultLocaleStrings.js",
       [
         "expo-audio",
         {

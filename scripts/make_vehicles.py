@@ -1,7 +1,7 @@
 # Otoparktaki araçların üstten görünüş çizimleri (sağa bakar). Her tür x renk x stil için bir PNG
 # üretir ve src/game/vehicleImages.ts dosyasını yazar. Çalıştırma: python3 scripts/make_vehicles.py
 # (skia-python gerekir: pip install skia-python)
-import os, skia
+import math, os, skia
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, 'assets', 'vehicles')
@@ -55,10 +55,13 @@ def lights(cv, x0, y0, x1, y1, h, neon_color=None):
     for yy in (y0 + h * 0.12, y1 - h * 0.12 - h * 0.16):
         cv.drawRRect(rrect(x0 + 1, yy, x0 + h * 0.08, yy + h * 0.16, 3), paint('#FF2E2E'))
 
-def wheels(cv, xs, y0, y1, h):
+def wheels(cv, xs, y0, y1, h, whitewall=False):
     for x in xs:
         cv.drawRRect(rrect(x - h * 0.13, y0 - h * 0.04, x + h * 0.13, y0 + h * 0.1, 4), paint('#14161E'))
         cv.drawRRect(rrect(x - h * 0.13, y1 - h * 0.1, x + h * 0.13, y1 + h * 0.04, 4), paint('#14161E'))
+        if whitewall:
+            for yy in (y0 - h * 0.035, y1 + h * 0.005):
+                cv.drawRect(skia.Rect(x - h * 0.08, yy, x + h * 0.08, yy + h * 0.03), paint('#FFFFFF'))
 
 # Üstü açık kabin: src/game/cabin.ts CABIN ile AYNI oranlar (görselin tamamına göre).
 CABIN = {'car': (0.22, 0.58, 0.19, 0.81), 'bus': (0.08, 0.83, 0.2, 0.8), 'truck': (0.06, 0.66, 0.19, 0.81)}
@@ -84,64 +87,106 @@ def cabin(cv, kind, W, H, base):
             # sırtlık (arkada, sola doğru): yön belli olsun
             cv.drawRRect(rrect(cx - seat / 2, cy - seat / 2, cx - seat * 0.22, cy + seat / 2, seat * 0.2), paint(mix(base, .45, '#000000'), 255))
 
+def star(cv, x, y, r, color='#FFFFFF', alpha=235):
+    p = skia.Path(); p.moveTo(x, y - r)
+    for dx, dy, ex, ey in ((0, 0, r, 0), (0, 0, 0, r), (0, 0, -r, 0), (0, 0, 0, -r)):
+        p.quadTo(x, y, x + ex, y + ey)
+    cv.drawPath(p, paint(color, alpha))
+
+def flame(x1, ys, sgn, L, h, reach, deep):
+    """Önden arkaya uzanan, kıvrık uçlu alev dilleri (bir kenar)."""
+    p = skia.Path(); p.moveTo(x1, ys)
+    p.lineTo(x1, ys + sgn * h * deep)
+    n = 3
+    step = L * reach / n
+    for k in range(n):
+        xa = x1 - step * k
+        tip = xa - step * (1.55 - 0.2 * k)
+        d = h * deep * (1 - 0.22 * k)
+        p.quadTo(xa - step * 0.35, ys + sgn * d * 1.05, tip, ys + sgn * d * 0.55)
+        p.quadTo(xa - step * 0.75, ys + sgn * d * 0.5, xa - step, ys + sgn * d * 0.3)
+    p.lineTo(x1 - L * reach, ys)
+    p.close()
+    return p
+
 def wrap(cv, st, path, base, x0, y0, x1, y1, h):
-    """Kaplama deseni, gövde yoluna kırpılmış; yalnız tabanın açık/koyu tonları."""
+    """Kaplama deseni, gövde yoluna kırpılmış. Aracın kendi rengi hep baskın kalır (oyun kuralı)."""
     if st not in WRAPS:
         return
-    light, dark = mix(base, .62), mix(base, .45, '#000000')
+    import random
+    light, dark = mix(base, .7), mix(base, .5, '#000000')
     cv.save(); cv.clipPath(path, skia.ClipOp.kIntersect, True)
     L = x1 - x0; cy = (y0 + y1) / 2
-    if st == 'yaris':
-        for off in (-h * 0.13, h * 0.05):
-            cv.drawRect(skia.Rect(x0, cy + off, x1, cy + off + h * 0.08), paint(light))
-    elif st == 'taksi':
-        sq = h * 0.11; n = int(L / sq) + 1
-        for row in (0, 1):
-            for k in range(n):
-                cv.drawRect(skia.Rect(x0 + k * sq, cy - sq + row * sq, x0 + (k + 1) * sq, cy + row * sq), paint(dark if (k + row) % 2 else light))
-    elif st == 'kamuflaj':
-        import random
-        r = random.Random(7 + int(L))
-        for k in range(int(L / h * 7)):
+    r = random.Random(7 + int(L))
+    if st == 'yaris':  # iki kalın beyaz yarış şeridi, ince siyah kenarlı
+        for off in (-h * 0.2, h * 0.04):
+            cv.drawRect(skia.Rect(x0, cy + off - h * 0.025, x1, cy + off + h * 0.185), paint('#161A24'))
+            cv.drawRect(skia.Rect(x0, cy + off, x1, cy + off + h * 0.16), paint('#FFFFFF'))
+    elif st == 'taksi':  # siyah-beyaz dama: iki kenarda ve ortada
+        sq = h * 0.12; n = int(L / sq) + 1
+        for yy in (y0, y1 - 2 * sq):  # ortası aracın renginde kalır
+            for row in (0, 1):
+                for k in range(n):
+                    cv.drawRect(skia.Rect(x0 + k * sq, yy + row * sq, x0 + (k + 1) * sq, yy + (row + 1) * sq), paint('#14161E' if (k + row) % 2 else '#FFFFFF'))
+    elif st == 'kamuflaj':  # köşeli ordu lekeleri: koyu, haki ve açık ton
+        tones = [dark, mix(base, .5, '#4B5320'), mix(base, .45), dark]
+        for k in range(int(L / h * 16)):
             px, py = x0 + r.random() * L, y0 + r.random() * h
-            rad = h * (0.08 + r.random() * 0.1)
-            cv.drawOval(skia.Rect(px - rad * 1.5, py - rad, px + rad * 1.5, py + rad), paint(dark if k % 2 else light, 230))
-    elif st == 'alev':
-        for side in (0, 1):
-            ys = y0 if side == 0 else y1
-            sgn = 1 if side == 0 else -1
-            p = skia.Path(); p.moveTo(x1, ys)
-            tongues = max(3, int(L / h * 2))
-            for k in range(tongues + 1):
-                xx = x1 - (L * 0.75) * k / tongues
-                depth = h * (0.38 - 0.25 * k / tongues)
-                p.lineTo(xx + h * 0.08, ys + sgn * depth); p.lineTo(xx - h * 0.04, ys + sgn * depth * 0.35)
-            p.lineTo(x1 - L * 0.8, ys); p.close()
-            cv.drawPath(p, paint(light))
-    elif st == 'karbon':
-        step = h * 0.09
-        k = -h
-        while k < L + h:
-            cv.drawLine(x0 + k, y0, x0 + k + h, y1, paint(dark, 150, stroke=h * 0.03))
-            cv.drawLine(x0 + k + h, y0, x0 + k, y1, paint(dark, 90, stroke=h * 0.02))
-            k += step
-    elif st == 'ahsap':
-        for yy0 in (y0, y1 - h * 0.24):
-            cv.drawRect(skia.Rect(x0, yy0, x1, yy0 + h * 0.24), paint(dark))
-            for g in range(3):
-                gy = yy0 + h * (0.05 + g * 0.07)
-                cv.drawLine(x0, gy, x1, gy + h * 0.02, paint(mix(base, .65, '#000000'), 160, stroke=1.5))
-    elif st == 'puantiye':
-        rad = h * 0.07; gap = h * 0.26
-        row = 0; yy = y0 + gap / 2
-        while yy < y1:
-            xx = x0 + (gap / 2 if row % 2 else 0) + gap / 3
+            rad = h * (0.12 + r.random() * 0.1)
+            p = skia.Path()
+            for j in range(7):
+                ang = j / 7 * 6.283
+                rr = rad * (0.45 + r.random() * 0.9)
+                q = (px + math.cos(ang) * rr * 1.5, py + math.sin(ang) * rr)
+                p.moveTo(*q) if j == 0 else p.lineTo(*q)
+            p.close()
+            cv.drawPath(p, paint(tones[k % 4]))
+    elif st == 'alev':  # kırmızı-turuncu-sarı alev, koyu kontur
+        for sgn, ys in ((1, y0), (-1, y1)):
+            for color, reach, deep in (('#D7261E', 0.8, 0.5), ('#FF7A00', 0.62, 0.36), ('#FFE03A', 0.42, 0.22)):
+                f = flame(x1, ys, sgn, L, h, reach, deep)
+                cv.drawPath(f, paint(color))
+                if color == '#D7261E':
+                    cv.drawPath(f, paint('#4A0E08', stroke=2.2))
+    elif st == 'karbon':  # siyah karbon örgü: kaput, bagaj ve kenarlar; ortada araç rengi şerit
+        cv.drawRect(skia.Rect(x0, y0, x1, y1), paint('#22252E'))
+        sq = h * 0.085
+        for i in range(int(L / sq) + 1):
+            for j in range(int(h / sq) + 1):
+                if (i + j) % 2 == 0:
+                    xx, yy = x0 + i * sq, y0 + j * sq
+                    cv.drawRect(skia.Rect(xx, yy, xx + sq, yy + sq), paint('#4A505E' if (i % 4) < 2 else '#363B47'))
+        cv.drawRect(skia.Rect(x0, cy - h * 0.2, x1, cy + h * 0.2), paint(base))
+        for off in (-h * 0.2, h * 0.2):
+            cv.drawLine(x0, cy + off, x1, cy + off, paint(light, stroke=2.5))
+    elif st == 'ahsap':  # damarlı ahşap paneller, aracın renginde çerçeve
+        for yy0 in (y0, y1 - h * 0.29):
+            cv.drawRect(skia.Rect(x0, yy0, x1, yy0 + h * 0.29), paint('#B9793F'))
+            for k in range(int(L / h * 14)):
+                gx, gy = x0 + r.random() * L, yy0 + r.random() * h * 0.29
+                p = skia.Path(); p.moveTo(gx, gy)
+                p.cubicTo(gx + h * 0.08, gy - 3, gx + h * 0.16, gy + 3, gx + h * (0.2 + r.random() * 0.2), gy)
+                cv.drawPath(p, paint('#7A4A22' if k % 3 else '#E0AC6C', stroke=1.8))
+        cv.drawRect(skia.Rect(x0, cy - h * 0.14, x1, cy + h * 0.14), paint('#C98B4E'))
+        for off in (-h * 0.07, h * 0.02, h * 0.08):
+            cv.drawLine(x0, cy + off, x1, cy + off + h * 0.02, paint('#7A4A22', stroke=1.6))
+        for off in (-h * 0.16, h * 0.16):
+            cv.drawLine(x0, cy + off, x1, cy + off, paint('#5A3416', stroke=3))
+    elif st == 'puantiye':  # iri beyaz puantiyeler
+        rad = h * 0.1; gap = h * 0.29
+        row = 0; yy = y0 + gap * 0.3
+        while yy < y1 + rad:
+            xx = x0 + (gap / 2 if row % 2 else 0) + rad
             while xx < x1:
-                cv.drawCircle(xx, yy, rad, paint(light)); xx += gap
-            yy += gap * 0.75; row += 1
-    elif st == 'altin':
-        for off in (h * 0.09, h * 0.91):
-            cv.drawLine(x0, y0 + off * 0 + (y1 - y0) * (0.09 if off < h / 2 else 0.91), x1, y0 + (y1 - y0) * (0.09 if off < h / 2 else 0.91), paint('#F2C94C', stroke=h * 0.05))
+                cv.drawCircle(xx, yy, rad, paint('#FFFFFF')); xx += gap
+            yy += gap * 0.8; row += 1
+    elif st == 'altin':  # altın kaplama kenar ve şeritler, ortası araç rengi, pırıltılar
+        gold = skia.GradientShader.MakeLinear([(x0, y0), (x0 + h * 0.9, y1)], [col('#FFF3B0'), col('#E8A317'), col('#FFE27A'), col('#B7790B')], None, skia.TileMode.kMirror)
+        cv.drawRect(skia.Rect(x0, y0, x1, y0 + h * 0.2), paint(shader=gold))
+        cv.drawRect(skia.Rect(x0, y1 - h * 0.2, x1, y1), paint(shader=gold))
+        cv.drawRect(skia.Rect(x0, cy - h * 0.09, x1, cy + h * 0.09), paint(shader=gold))
+        for fx, fy, fr in ((0.06, 0.24, 0.12), (0.9, 0.3, 0.15), (0.77, 0.74, 0.1)):
+            star(cv, x0 + L * fx, y0 + h * fy, h * fr)
     cv.restore()
 
 def draw(kind, c, style, hidden=False):
@@ -160,6 +205,12 @@ def draw(kind, c, style, hidden=False):
         path = body_path(x0, y0, x1, y1, h * 0.22, h * 0.42)
         cv.drawPath(path, paint(shader=body_shader(base, y0, y1, st)))
         wrap(cv, st, path, base, x0, y0, x1, y1, h)
+        if st == 'retro':  # krem çamurluklar
+            cv.save(); cv.clipPath(path, skia.ClipOp.kIntersect, True)
+            for yy in (y0, y1 - h * 0.17):
+                cv.drawRect(skia.Rect(x0, yy, x1, yy + h * 0.17), paint('#F4EBD0'))
+            cv.restore()
+            wheels(cv, [x0 + (x1 - x0) * 0.22, x0 + (x1 - x0) * 0.76], y0, y1, h, True)
         L = x1 - x0
         # kaput çizgileri (önde)
         cv.drawLine(x0 + L * 0.8, y0 + h * 0.35, x1 - h * 0.18, y0 + h * 0.38, paint(mix(base, .35, '#000000'), 120, stroke=2))
@@ -221,8 +272,19 @@ def draw(kind, c, style, hidden=False):
     if not hidden:
         lights(cv, x0, y0, x1, y1, h)
     if st == 'parlak':
-        cv.drawRRect(rrect(x0 + h * 0.2, y0 + h * 0.06, x0 + (x1 - x0) * 0.5, y0 + h * 0.16, h * 0.05), paint('#FFFFFF', 140))
-        cv.drawRRect(rrect(x0 + h * 0.25, y0 + h * 0.08, x0 + (x1 - x0) * 0.3, y0 + h * 0.12, h * 0.02), paint('#FFFFFF', 220))
+        cv.save(); cv.clipRRect(rrect(x0, y0, x1, y1, h * 0.22), True)
+        L = x1 - x0
+        if not hidden:  # koltuklar net seçilsin: yansıma kabinin üstüne binmez
+            a0, a1, b0, b1 = CABIN[kind]
+            cv.clipRect(skia.Rect(a0 * W, b0 * H, a1 * W, b1 * H), skia.ClipOp.kDifference, True)
+        for off, wd, al in ((0.08, 0.2, 120), (0.34, 0.08, 90), (0.74, 0.16, 120)):
+            p = skia.Path(); xx = x0 + L * off
+            p.moveTo(xx + h * 0.45, y0); p.lineTo(xx + h * (0.45 + wd), y0); p.lineTo(xx + h * wd, y1); p.lineTo(xx, y1); p.close()
+            cv.drawPath(p, paint('#FFFFFF', al))
+        cv.drawRRect(rrect(x0 + h * 0.2, y0 + h * 0.05, x0 + L * 0.55, y0 + h * 0.13, h * 0.04), paint('#FFFFFF', 210))
+        cv.restore()
+        star(cv, x0 + L * 0.9, y0 + h * 0.2, h * 0.19)
+        star(cv, x0 + L * 0.1, y1 - h * 0.22, h * 0.13)
     # dış çizgi: açık renklerde de kenar belirgin olsun
     outline = c if st == 'neon' else '#E0A800' if st == 'altin' else mix(base, .45, '#000000')
     ow = 4 if st == 'neon' else 2.5

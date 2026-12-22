@@ -6,6 +6,7 @@
 # Kullanım:
 #   python3 scripts/fit_car.py assets/cars/taksi.png            # yerinde
 #   python3 scripts/fit_car.py --flip assets/cars/f1.png        # sola bakıyorsa çevir
+from __future__ import annotations
 import sys
 import numpy as np
 from PIL import Image
@@ -17,7 +18,7 @@ MAXW, MAXH = int(W * 0.93), int(H * 0.62)
 TH = 18  # bu parlaklığın altı "arka plan olabilir"
 
 
-def cut_background(im: Image.Image) -> Image.Image:
+def cut_background(im: Image.Image, keep_gaps: int = 0, th: int = TH) -> Image.Image:
     rgba = im.convert('RGBA')
     a = np.array(rgba)
     if (a[..., 3] < 250).mean() > 0.2:  # zaten saydam
@@ -25,20 +26,32 @@ def cut_background(im: Image.Image) -> Image.Image:
     rgb = a[..., :3].astype(np.int16)
     corner = np.median(np.concatenate([rgb[:8, :8].reshape(-1, 3), rgb[-8:, -8:].reshape(-1, 3), rgb[:8, -8:].reshape(-1, 3), rgb[-8:, :8].reshape(-1, 3)]), axis=0)
     dist = np.abs(rgb - corner).max(axis=2)
-    cand = dist <= TH
+    cand = dist <= th
     lab, _ = ndimage.label(cand)
     edge = set(np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))) - {0}
     bg = np.isin(lab, list(edge))
+    if keep_gaps:  # çamurluk içi gibi ince koyu boşluklar arabaya ait: saydam yapma
+        yy, xx = np.ogrid[-keep_gaps:keep_gaps + 1, -keep_gaps:keep_gaps + 1]
+        disk = xx * xx + yy * yy <= keep_gaps * keep_gaps
+        fg = np.pad(~bg, keep_gaps + 1)
+        closed = ndimage.binary_closing(fg, structure=disk)[keep_gaps + 1:-keep_gaps - 1, keep_gaps + 1:-keep_gaps - 1]
+        bg &= ~closed
+        # köşelerde kalan toz pikseller kırpma kutusunu büyütüp arabayı küçültmesin
+        parts, n = ndimage.label(~bg)
+        if n > 1:
+            sizes = np.bincount(parts.ravel())
+            sizes[0] = 0
+            bg |= ~np.isin(parts, np.flatnonzero(sizes >= sizes.max() * 0.01))
     # kenar yumuşatma: arka plana komşu ince şeritte saydamlık renk farkına göre
     ring = ndimage.binary_dilation(bg, iterations=2) & ~bg
     alpha = np.where(bg, 0, 255).astype(np.float32)
-    alpha[ring] = np.clip((dist[ring] - TH / 2) / (TH * 2) * 255, 0, 255)
+    alpha[ring] = np.clip((dist[ring] - th / 2) / (th * 2) * 255, 0, 255)
     a[..., 3] = alpha.astype(np.uint8)
     return Image.fromarray(a, 'RGBA')
 
 
-def fit(path: str, flip: bool, src: str | None = None):
-    im = cut_background(Image.open(src or path))
+def fit(path: str, flip: bool, src: str | None = None, keep_gaps: int = 0, th: int = TH):
+    im = cut_background(Image.open(src or path), keep_gaps, th)
     if flip:
         im = im.transpose(Image.FLIP_LEFT_RIGHT)
     r, g, b, a = im.split()

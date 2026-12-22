@@ -250,21 +250,28 @@ export const carStyleFor = (id: string): CarStyle => id.split(':')[1] || 'klasik
 export type RiderSkin = string;
 export const riderFor = (id: string): RiderSkin => id.split(':')[1] || 'klasik';
 
-/** Durak görünümü: zemini ve tabelası. null alanlar temadan gelir. */
+/**
+ * Durak görünümü: tente, çerçeve ve açık zemin. Zeminler bilerek hep açık renk:
+ * yolcular (8 oyun rengi) satın alınan her durakta net görünmeli (core/skins.test.ts).
+ */
 export interface StopSkin {
   sign: string;
-  rail?: string;
-  railEdge?: string;
-  /** Durağın üstünde ince süs bandı */
-  band?: string[];
+  /** Tente görseli: assets/stops/<roof>.png */
+  roof: 'klasik' | 'tramvay' | 'kumsal' | 'kis' | 'havalimani';
+  /** Kartın zemini (araç yerleri) */
+  rail: string;
+  /** Yolcu sırasının zemini */
+  floor: string;
+  /** Çerçeve rengi */
+  railEdge: string;
 }
 
 export const STOPS: Record<string, StopSkin> = {
-  'stop:klasik': { sign: '🚏' },
-  'stop:tramvay': { sign: '🚋', rail: '#2E2A26', railEdge: '#C9A227', band: ['#8A8F99', '#3B3F47'] },
-  'stop:kumsal': { sign: '🏖️', rail: '#4F3E2A', railEdge: '#F2D29B', band: ['#F2D29B', '#56CCF2'] },
-  'stop:kis': { sign: '⛄', rail: '#25415A', railEdge: '#E6F4FF', band: ['#FFFFFF', '#CFE8FF'] },
-  'stop:havalimani': { sign: '✈️', rail: '#252A35', railEdge: '#F2C94C', band: ['#F2C94C', '#1A1D26'] },
+  'stop:klasik': { sign: '🚏', roof: 'klasik', rail: '#FFFFFF', floor: '#F4F1EA', railEdge: '#C9DCFF' },
+  'stop:tramvay': { sign: '🚋', roof: 'tramvay', rail: '#FFF9EC', floor: '#F8EFD9', railEdge: '#C9A227' },
+  'stop:kumsal': { sign: '🏖️', roof: 'kumsal', rail: '#FFF8EA', floor: '#FCEBC4', railEdge: '#E9BC6B' },
+  'stop:kis': { sign: '⛄', roof: 'kis', rail: '#F4FAFF', floor: '#E4F2FD', railEdge: '#9CCBEE' },
+  'stop:havalimani': { sign: '✈️', roof: 'havalimani', rail: '#F5F7FB', floor: '#E9EDF5', railEdge: '#F2C94C' },
 };
 
 export const stopFor = (id: string): StopSkin => STOPS[id] ?? STOPS['stop:klasik'];

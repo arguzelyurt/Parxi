@@ -26,6 +26,37 @@ const subs: { remove(): void }[] = [];
 export const iapAvailable = () => connected;
 export const storeProducts = () => products;
 
+const productListeners = new Set<() => void>();
+/** Mağaza fiyatları gelince haber ver: açık ekranlar yedek ($) fiyatı yerel fiyatla değiştirsin */
+export function onProductsChange(f: () => void): () => void {
+  productListeners.add(f);
+  return () => {
+    productListeners.delete(f);
+  };
+}
+
+/** Ürünleri mağazadan çeker. Açılışta gelmediyse (ağ yok vb.) satın alırken tekrar denenir. */
+async function loadProducts(): Promise<void> {
+  if (!lib || !connected) return;
+  try {
+    const skus = Object.entries(PRODUCTS)
+      .filter(([k]) => k !== 'starter') // mağazadan kaldırıldı
+      .map(([, p]) => p.id);
+    const res = await lib.fetchProducts({ skus, type: 'in-app' });
+    products = ((res ?? []) as { id: string; displayPrice: string; title: string }[]).map((p) => ({
+      id: p.id,
+      displayPrice: p.displayPrice,
+      title: p.title,
+    }));
+    if (__DEV__ && products.length < skus.length) {
+      console.warn('[iap] mağazada bulunamayan ürünler:', skus.filter((id) => !products.some((p) => p.id === id)));
+    }
+    productListeners.forEach((f) => f());
+  } catch (e) {
+    if (__DEV__) console.warn('[iap] fetchProducts hatası', e);
+  }
+}
+
 export async function initIap(h: IapHandlers): Promise<void> {
   if (Platform.OS === 'web' || connected || !hasNativeModule('ExpoIap')) return;
   try {
@@ -56,17 +87,7 @@ export async function initIap(h: IapHandlers): Promise<void> {
     }),
   );
 
-  try {
-    const skus = Object.entries(PRODUCTS)
-      .filter(([k]) => k !== 'starter') // mağazadan kaldırıldı
-      .map(([, p]) => p.id);
-    const res = await l.fetchProducts({ skus, type: 'in-app' });
-    products = ((res ?? []) as { id: string; displayPrice: string; title: string }[]).map((p) => ({
-      id: p.id,
-      displayPrice: p.displayPrice,
-      title: p.title,
-    }));
-  } catch {}
+  await loadProducts();
 
   // Önceki oturumdan kalan kalıcı ürünler (cihaz değişimi, yeniden kurulum).
   await refreshOwned(h);
@@ -81,7 +102,15 @@ async function refreshOwned(h: IapHandlers) {
 }
 
 export async function buy(productId: string): Promise<void> {
-  if (!lib || !connected) throw new Error('store-unavailable');
+  if (!lib) throw new Error('store-unavailable');
+  // Açılışta bağlantı ya da ürünler gelmediyse burada bir kez daha dene.
+  if (!connected) {
+    try {
+      connected = await lib.initConnection();
+    } catch {}
+  }
+  if (!connected) throw new Error('store-unavailable');
+  if (!products.some((p) => p.id === productId)) await loadProducts();
   // Ürün mağazadan gelmediyse (App Store'da hazır değil/ağ hatası) ham "SKU not found" yerine anlaşılır hata ver.
   if (!products.some((p) => p.id === productId)) throw new Error('store-unavailable');
   await lib.requestPurchase({

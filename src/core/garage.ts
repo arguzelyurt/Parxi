@@ -32,6 +32,24 @@ export const CAR_MODELS: CarModel[] = [
   { key: 'f1', level: 200 },
   { key: 'canavar', level: 230 },
   { key: 'future', level: 260 },
+  { key: 'buggy', level: 300 },
+  { key: 'hotrod', level: 340 },
+  { key: 'gtklasik', level: 380 },
+  { key: 'arazi6', level: 420 },
+  { key: 'camper', level: 460 },
+  { key: 'ruzgar', level: 500 },
+  { key: 'kraliyet', level: 545 },
+  { key: 'lemans', level: 590 },
+  { key: 'retrobus', level: 635 },
+  { key: 'hiper', level: 680 },
+  { key: 'kar', level: 725 },
+  { key: 'krom', level: 770 },
+  { key: 'amfibi', level: 815 },
+  { key: 'neonracer', level: 860 },
+  { key: 'hover', level: 900 },
+  { key: 'marsgezgin', level: 940 },
+  { key: 'ejder', level: 970 },
+  { key: 'efsane', level: 1000 },
 ];
 
 /** Yalnız market'te coin ile alınan özel arabalar (market kimliği: 'garage:<key>') */
@@ -68,4 +86,8 @@ export const COLLECTION_MILESTONES: { count: number; coins: number; gems: number
   { count: 15, coins: 500, gems: 10 },
   { count: 20, coins: 1000, gems: 20 },
   { count: 25, coins: 2000, gems: 40 },
+  { count: 30, coins: 2500, gems: 50 },
+  { count: 35, coins: 3000, gems: 60 },
+  { count: 40, coins: 4000, gems: 80 },
+  { count: 47, coins: 8000, gems: 150 },
 ];

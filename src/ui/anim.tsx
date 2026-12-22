@@ -117,7 +117,7 @@ export function Blink({ children, ms = 1000, delay = 0, style }: { children: Rea
 /** Sürekli soldan sağa kayar (bulut) */
 export function Drift({ children, from, to, ms, offset = 0, style }: { children: React.ReactNode; from: number; to: number; ms: number; offset?: number; style?: StyleProp<ViewStyle> }) {
   const v = useLoop((x) => Animated.timing(x, { toValue: 1, duration: ms, easing: Easing.linear, useNativeDriver: true }));
-  const o = Math.max(0, Math.min(0.99, offset));
+  const o = Math.max(0.001, Math.min(0.99, offset));
   return (
     <Animated.View
       pointerEvents="none"

@@ -11,7 +11,7 @@ Gizlilik politikası: https://arguzelyurt.github.io/Parxi/privacy/
 
 **Yaş sınırı:** Sandık sistemi duruyor (parayla alınan elmas → coin → rastgele sandık). Anketlerde "ücretli rastgele ödül" **evet** işaretlenir; Google Play / PEGI beklentisi 16. Apple sınıfını anket sonucu belirler.
 
-**Reklam:** Yalnız banner ve ödüllü video; geçiş reklamı kullanılmıyor.
+**Reklam:** Banner, ödüllü video ve (şimdilik yalnız iOS) seviye aralarında geçiş reklamı. 10. seviyeden sonra, en sık 3 seviyede bir.
 
 ---
 
@@ -64,7 +64,7 @@ MAKE IT YOURS
 • Adjust the boarding speed.
 
 FAIR ADS
-A small banner ad sits at the bottom of the screen. No full-screen pop-up ads: rewarded videos play only when you choose. Remove the banner with a one-time purchase.
+A small banner ad sits at the bottom of the screen and a full-screen ad may appear between levels. Rewarded videos play only when you choose. Remove ads with a one-time purchase.
 
 Plays offline. No account needed.
 
@@ -80,7 +80,7 @@ Plays offline. No account needed.
 
 | ID | Name | Description |
 |---|---|---|
-| parxi.remove_ads | Ad-free | Removes the banner ad + 500 coins |
+| parxi.remove_ads | Ad-free | Removes ads + 500 coins |
 | parxi.supporter | Supporter pack | Ad-free + rewards without watching ads + 500 gems |
 | parxi.starter_pack | Starter pack | 300 gems + 2,000 coins + 3 parking tickets + boosters |
 | parxi.piggy_bank | Gem piggy bank | All gems saved in your piggy bank (up to 300) |
@@ -140,7 +140,7 @@ SENİN TARZIN
 • Biniş hızını ayarla.
 
 ADİL REKLAM
-Ekranın altında küçük bir reklam şeridi bulunur. Aniden açılan tam ekran reklam yok: ödüllü videolar yalnızca sen istersen oynar. Şeridi tek seferlik bir satın almayla kaldırabilirsin.
+Ekranın altında küçük bir reklam şeridi bulunur, seviye aralarında zaman zaman tam ekran reklam çıkabilir. Ödüllü videolar yalnızca sen istersen oynar. Reklamları tek seferlik bir satın almayla kaldırabilirsin.
 
 İnternet olmadan da oynanır. Hesap açman gerekmez.
 
@@ -167,7 +167,7 @@ Ekranın altında küçük bir reklam şeridi bulunur. Aniden açılan tam ekran
 
 | Kimlik | Tür | Ad | Fiyat (USD, karşılık gelen kademe) | İçerik |
 |---|---|---|---|---|
-| parxi.remove_ads | Tüketilmeyen | Reklamsız | 4,99 | Reklam şeridi kalkar + 500 coin |
+| parxi.remove_ads | Tüketilmeyen | Reklamsız | 4,99 | Reklamlar kalkar + 500 coin |
 | parxi.supporter | Tüketilmeyen | Destekçi paketi | 9,99 | Reklamsız + ödülleri reklam izlemeden al + 500 elmas (bir kez) |
 | parxi.starter_pack | Tüketilen | Başlangıç paketi | 1,99 | 300 elmas + 2.000 coin + 3 park bileti + güçlendiriciler (tek sefer) |
 | parxi.piggy_bank | Tüketilen | Elmas kumbarası | 2,99 | Kumbarada biriken elmaslar (seviye başına 1, en çok 300) |

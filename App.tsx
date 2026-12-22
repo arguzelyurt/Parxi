@@ -87,6 +87,7 @@ import { MAX_W } from './src/ui/layout';
 import { buyItem, buyItemWithGems, buyItemWithTickets, BuyResult, claimGift, equipItem, itemById, MARKET_VERSION, Wallet } from './src/core/market';
 import { canPlay } from './src/core/lives';
 import { ECONOMY as ECO } from './src/core/monetization';
+import { syncAchievements } from './src/services/gameCenter';
 import { dailyReady, mapHasNew, marketHasNew, missionsReady, newCars } from './src/game/badges';
 import AdBanner from './src/ui/AdBanner';
 import { Wheel } from './src/ui/Fortune';
@@ -189,6 +190,11 @@ export default function App() {
   // Reklam yüklenince ekranı yeniden çiz (düğmeler etkinleşsin)
   const [, setAdTick] = useState(0);
   useEffect(() => Ads.onRewardedChange(() => setAdTick((n) => n + 1)), []);
+  // Game Center: kayıt değiştikçe ilerleyen başarımları bildir
+  useEffect(() => {
+    if (progress) syncAchievements(progress).catch(() => {});
+  }, [progress]);
+  useEffect(() => Iap.onProductsChange(() => setAdTick((n) => n + 1)), []);
 
   const money: MonetizationApi = useMemo(
     () => ({

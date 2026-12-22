@@ -11,12 +11,11 @@ import { TEST_ADS } from '../config';
 // Yayına çıkmadan önce AdMob panelinden alınan gerçek kimliklerle değiştir.
 // Geliştirme derlemelerinde her zaman Google'ın test kimlikleri kullanılır.
 const PROD_UNITS = {
-  ios: { interstitial: '', rewarded: 'ca-app-pub-4834249348009030/5843031103', banner: 'ca-app-pub-4834249348009030/6856729879' },
+  ios: { interstitial: 'ca-app-pub-4834249348009030/8406903668', rewarded: 'ca-app-pub-4834249348009030/5843031103', banner: 'ca-app-pub-4834249348009030/6856729879' },
   android: { interstitial: '', rewarded: 'ca-app-pub-4834249348009030/5543648202', banner: 'ca-app-pub-4834249348009030/9182851170' },
 };
 
-/** Geçiş reklamı kullanılmıyor: yüklenmez, dolayısıyla hiç gösterilmez. */
-const USE_INTERSTITIAL = false;
+// Geçiş reklamı birimi boş olan platformda (şimdilik Android) geçiş reklamı hiç yüklenmez.
 
 type Lib = typeof import('react-native-google-mobile-ads');
 type Interstitial = import('react-native-google-mobile-ads').InterstitialAd;
@@ -113,7 +112,7 @@ export async function initAds(removeAds: boolean): Promise<void> {
       .setRequestConfiguration({ maxAdContentRating: lib.MaxAdContentRating.PG })
       .catch(() => {});
     await lib.MobileAds().initialize();
-    if (USE_INTERSTITIAL && !removeAds) loadInterstitial(lib);
+    if (!removeAds && units(lib).interstitial) loadInterstitial(lib);
     loadRewarded(lib);
   } catch {}
 }

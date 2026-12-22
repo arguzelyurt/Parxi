@@ -36,7 +36,8 @@ import { COLORS, UI } from '../game/palette';
 import { carStyleFor, riderFor, stopFor, themeFor } from '../game/skins';
 import { track } from '../services/analytics';
 import { DockVehicle, PersonView, SkinCtx, VehicleView } from './GameScreen';
-import { StopBand, WinFx } from './Cosmetics';
+import { StopRoof } from './Cosmetics';
+import { BalloonShape, WinFx } from './WinFx';
 import CarArt from './CarArt';
 import { TIER_COLOR } from './GarageScreen';
 import { useLayout } from './layout';
@@ -758,8 +759,9 @@ function ItemThumb({ item, size }: { item: MarketItem; size: number }) {
     case 'stop': {
       const st = stopFor(item.id);
       return (
-        <View style={[styles.miniRail, { width: 76 * size, height: 50 * size, backgroundColor: st.rail ?? UI.rail, borderColor: st.railEdge ?? UI.railEdge, alignItems: 'center', justifyContent: 'center' }]}>
-          <Text style={{ fontSize: 24 * size }}>{st.sign}</Text>
+        <View style={[styles.miniRail, { width: 76 * size, height: 50 * size, padding: 0, overflow: 'hidden', backgroundColor: st.floor, borderColor: st.railEdge, alignItems: 'center' }]}>
+          <StopRoof roof={st.roof} />
+          <Text style={{ fontSize: 20 * size }}>{st.sign}</Text>
         </View>
       );
     }
@@ -770,6 +772,17 @@ function ItemThumb({ item, size }: { item: MarketItem; size: number }) {
         </SkinCtx.Provider>
       );
     case 'fx':
+      if (k === 'balon') {
+        return (
+          <View style={{ flexDirection: 'row', alignItems: 'flex-start', height: 46 * size, overflow: 'hidden' }}>
+            {[0, 5, 2].map((c, i) => (
+              <View key={c} style={{ marginTop: i === 1 ? 0 : 7 * size, marginHorizontal: -2 }}>
+                <BalloonShape color={COLORS[c]} w={22 * size} />
+              </View>
+            ))}
+          </View>
+        );
+      }
       return <Text style={{ fontSize: 34 * size }}>{ITEM_ICON[item.id] ?? '✨'}</Text>;
     default:
       return <Text style={{ fontSize: 30 * size }}>{item.booster ? BOOSTER_ICON[item.booster.kind] : '🎁'}</Text>;
@@ -831,9 +844,9 @@ function BigPreview({ item, width }: { item: MarketItem; width: number }) {
       const st = stopFor(item.id);
       return (
         <View style={[styles.previewArea, { height: h, flexDirection: 'column', justifyContent: 'center' }]}>
-          <View style={{ width: '100%', borderRadius: 16, borderWidth: 2, overflow: 'hidden', backgroundColor: st.rail ?? UI.rail, borderColor: st.railEdge ?? UI.railEdge, paddingHorizontal: 12, paddingBottom: 10 }}>
-            {st.band && <StopBand colors={st.band} />}
-            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, paddingTop: 10 }}>
+          <View style={{ width: '100%', borderRadius: 16, borderWidth: 2, overflow: 'hidden', backgroundColor: st.rail, borderColor: st.railEdge, paddingHorizontal: 12, paddingBottom: 10 }}>
+            <StopRoof roof={st.roof} bleed={12} />
+            <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 6, marginHorizontal: -12, paddingHorizontal: 12, paddingTop: 6, paddingBottom: 4, backgroundColor: st.floor }}>
               <Text style={{ fontSize: 30 }}>{st.sign}</Text>
               {PREVIEW_COLORS.map((c, i) => (
                 <PersonView key={c} color={c} size={i === 0 ? 46 : 36} front={i === 0} />
@@ -841,7 +854,7 @@ function BigPreview({ item, width }: { item: MarketItem; width: number }) {
             </View>
             <View style={{ flexDirection: 'row', gap: 6, marginTop: 8 }}>
               {[0, 1, 2, 3].map((i) => (
-                <View key={i} style={{ flex: 1, height: 26, borderRadius: 8, borderWidth: 2, borderStyle: 'dashed', borderColor: st.railEdge ?? UI.accent, opacity: 0.7 }} />
+                <View key={i} style={{ flex: 1, height: 26, borderRadius: 8, borderWidth: 2, borderStyle: 'dashed', borderColor: st.railEdge, opacity: 0.9 }} />
               ))}
             </View>
           </View>
