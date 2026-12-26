@@ -62,3 +62,7 @@ web-onizleme/
 # Gemini ham görselleri (oyundakiler assets/ altında)
 gemini/
 *.zip
+
+# android build
+*.aab
+android.log
